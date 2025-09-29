@@ -3,7 +3,9 @@
 
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
-import type { DormListing } from "@/pages/SearchPage";
+import { DormListing } from "@/app/search/page";
+import "leaflet/dist/leaflet.css";
+
 // Fix for default icon issue with Webpack
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
