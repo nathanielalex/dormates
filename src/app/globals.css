@@ -2,7 +2,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* Removed unsupported @custom-variant rule */
 
 @theme inline {
   --color-background: var(--background);
@@ -45,6 +45,7 @@
 }
 
 :root {
+
   --background: oklch(0.9711 0.0074 80.7211);
   --foreground: oklch(0.3000 0.0358 30.2042);
   --card: oklch(0.9711 0.0074 80.7211);
