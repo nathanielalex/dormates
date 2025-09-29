@@ -3,7 +3,7 @@
 
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
-import { DormListing } from "@/app/search/page";
+import { DormListing } from "@/app/housing/search/page";
 import "leaflet/dist/leaflet.css";
 
 // Fix for default icon issue with Webpack
