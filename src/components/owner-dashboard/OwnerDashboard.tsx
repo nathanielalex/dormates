@@ -1,4 +1,4 @@
-// src/components/owner-dashboard/OwnerDashboard.tsx
+
 'use client';
 
 import { useState } from 'react';
