@@ -84,12 +84,7 @@ export function OwnerDashboard() {
         {/* Tab Content */}
         <div className="mt-6">
           {activeTab === 'listings' && (
-            <ListingsManager
-              listings={listings}
-              onAddListing={handleAddListing}
-              onUpdateListing={handleUpdateListing}
-              onDeleteListing={handleDeleteListing}
-            />
+            <ListingsManager />
           )}
           
           {activeTab === 'applications' && (

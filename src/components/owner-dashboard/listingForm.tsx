@@ -1,329 +1,771 @@
 // src/components/owner-dashboard/ListingForm.tsx
-import { useState } from 'react';
-import { X, Plus } from 'lucide-react';
-import { RentalListing } from '@/types';
+import { useRef, useState } from "react";
+import { X, Plus } from "lucide-react";
+import { PropertyData } from "@/types/property";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import { Button } from "../ui/button";
+import { PutBlobResult } from "@vercel/blob";
 
-interface ListingFormData {
-  title: string;
-  description: string;
-  address: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  squareFootage: number;
-  availableFrom: string;
-  isActive: boolean;
-  amenities: string[];
-  images: string[];
-}
+// Helper to format Date/Timestamp to YYYY-MM-DD for date inputs
+const formatDateForInput = (date?: string | Date) => {
+  if (!date) {
+    // no date passed, use current date
+    return new Date().toISOString().split("T")[0];
+  }
+
+  const d = new Date(date);
+
+  if (isNaN(d.getTime())) {
+    // date is invalid, fallback to current date or empty string
+    return new Date().toISOString().split("T")[0];
+  }
+
+  return d.toISOString().split("T")[0];
+};
+
+// This represents the data structure managed by the form's state.
+// It matches the shape of data we need to submit.
+type ListingFormData = Omit<
+  PropertyData,
+  "id" | "createdAt" | "ownerId" | "ratings"
+>;
 
 interface ListingFormProps {
-  listing?: RentalListing;
-  onSubmit: (data: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  initialData?: PropertyData; // Changed from 'listing' for clarity
+  onSubmit: (data: ListingFormData) => void;
   onCancel: () => void;
 }
 
-
-export function ListingForm({ listing, onSubmit, onCancel }: ListingFormProps) {
-  // Initialize form data dengan type yang tepat
+export function ListingForm({
+  initialData,
+  onSubmit,
+  onCancel,
+}: ListingFormProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File|null>(null);
+  const [photoUrl, setPhotoUrl] = useState("");
   const [formData, setFormData] = useState<ListingFormData>({
-    title: listing?.title || '',
-    description: listing?.description || '',
-    address: listing?.address || '',
-    city: listing?.city || '',
-    state: listing?.state || '',
-    zipCode: listing?.zipCode || '',
-    price: listing?.price || 0,
-    bedrooms: listing?.bedrooms || 1,
-    bathrooms: listing?.bathrooms || 1,
-    squareFootage: listing?.squareFootage || 0,
-    availableFrom: listing?.availableFrom || new Date().toISOString().split('T')[0],
-    isActive: listing?.isActive ?? true,
-    amenities: listing?.amenities || [],
-    images: listing?.images || [],
-  }); 
-  
+    title: initialData?.title || "",
+    description: initialData?.description || "",
+    address: {
+      street: initialData?.address?.street || "",
+      city: initialData?.address?.city || "",
+      postalCode: initialData?.address?.postalCode || "",
+    },
+    rent: {
+      amount: initialData?.rent?.amount || 0,
+      currency: initialData?.rent?.currency || "USD",
+      period: initialData?.rent?.period || "monthly",
+    },
+    propertyType: initialData?.propertyType || "Apartment",
+    totalRooms: initialData?.totalRooms || 1,
+    totalBathrooms: initialData?.totalBathrooms || 1,
+    size: initialData?.size || 0,
+    maxOccupancy: initialData?.maxOccupancy || 1,
+    amenities: initialData?.amenities || [],
+    photos: initialData?.photos || [], // Assuming you'll add a photo uploader
+    leaseTerms: {
+      minDuration: initialData?.leaseTerms?.minDuration || 6,
+      moveInDate: initialData?.leaseTerms?.moveInDate || new Date(),
+      cancellationPolicy: initialData?.leaseTerms?.cancellationPolicy || "",
+      deposit: initialData?.leaseTerms?.deposit || 0,
+    },
+    rules: {
+      smokingAllowed: initialData?.rules?.smokingAllowed ?? false,
+      petsAllowed: initialData?.rules?.petsAllowed ?? false,
+    },
+    utilitiesIncluded: initialData?.utilitiesIncluded || [],
+    isAvailable: initialData?.isAvailable ?? true,
+    geoLocation: {
+      type: "Point",
+      coordinates: [0, 0],
+    },
+  });
 
-  const [newAmenity, setNewAmenity] = useState('');
+  const [newAmenity, setNewAmenity] = useState("");
+  const [newUtility, setNewUtility] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
-  };
-
-  const handleAddAmenity = () => {
-    if (newAmenity.trim() && !formData.amenities.includes(newAmenity.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        amenities: [...prev.amenities, newAmenity.trim()]
-      }));
-      setNewAmenity('');
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setPhoto(file)
+      setPhotoUrl(URL.createObjectURL(file));
     }
   };
 
-  const handleRemoveAmenity = (amenity: string) => {
-    setFormData(prev => ({
+  const handleSubmit = async(e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!photo) {
+      alert("please insert a photo");
+      return;
+    }
+
+    const response = await fetch(`/api/image/upload?filename=${photo.name}`, {
+      method: "POST",
+      body: photo,
+    });
+
+    const newBlob = (await response.json()) as PutBlobResult;
+    const updatedFormData = {
+      ...formData,
+      photos: [...formData.photos, newBlob.url],
+    };
+
+    setFormData(updatedFormData);
+
+    onSubmit(updatedFormData); // pass the updated object here
+  };
+
+  // Generic handler for adding items to an array in formData
+  const handleAddItem = (
+    item: string,
+    listName: "amenities" | "utilitiesIncluded"
+  ) => {
+    if (item.trim() && !formData[listName].includes(item.trim())) {
+      setFormData((prev) => ({
+        ...prev,
+        [listName]: [...prev[listName], item.trim()],
+      }));
+      return true;
+    }
+    return false;
+  };
+
+  // Generic handler for removing items
+  const handleRemoveItem = (
+    itemToRemove: string,
+    listName: "amenities" | "utilitiesIncluded"
+  ) => {
+    setFormData((prev) => ({
       ...prev,
-      amenities: prev.amenities.filter(a => a !== amenity)
+      [listName]: prev[listName].filter((item) => item !== itemToRemove),
     }));
   };
 
   return (
-    <div className="bg-card rounded-lg border p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-2xl font-bold">{listing ? 'Edit Listing' : 'Add New Listing'}</h2>
-          <p className="text-muted-foreground">
-            {listing ? 'Update your rental property details' : 'Create a new rental property listing'}
-          </p>
-        </div>
-      </div>
+    <div className="bg-card rounded-lg border p-6 animate-fade-in">
+      <h2 className="text-2xl font-bold mb-4">
+        {initialData ? "Edit Listing" : "Add New Listing"}
+      </h2>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Information */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Basic Information</h3>
-          
+      <form onSubmit={handleSubmit} className="space-y-8">
+        {/* === Basic Information === */}
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">
+            Basic Information
+          </h3>
+          <div>
+            <Label className="block text-sm font-medium mb-2">
+              Property Title *
+            </Label>
+            <Input
+              type="text"
+              value={formData.title}
+              onChange={(e) =>
+                setFormData((p) => ({ ...p, title: e.target.value }))
+              }
+              className="w-full input-style"
+              placeholder="Modern 2-Bedroom Apt near Campus"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Description *
+            </label>
+            <Textarea
+              value={formData.description}
+              onChange={(e) =>
+                setFormData((p) => ({ ...p, description: e.target.value }))
+              }
+              className="w-full input-style min-h-[100px]"
+              placeholder="Describe your property, features..."
+              required
+            />
+          </div>
+        </div>
+
+        {/* === Address === */}
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">Address</h3>
+          <div>
+            <Label className="block text-sm font-medium mb-2">
+              Street Address *
+            </Label>
+            <Input
+              type="text"
+              value={formData.address.street}
+              onChange={(e) =>
+                setFormData((p) => ({
+                  ...p,
+                  address: { ...p.address, street: e.target.value },
+                }))
+              }
+              className="w-full input-style"
+              placeholder="123 University Ave"
+              required
+            />
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium mb-2">Property Title *</label>
-              <input
+              <Label className="block text-sm font-medium mb-2">City *</Label>
+              <Input
                 type="text"
-                value={formData.title}
-                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="Modern Downtown Apartment"
+                value={formData.address.city}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    address: { ...p.address, city: e.target.value },
+                  }))
+                }
+                className="w-full input-style"
+                placeholder="South Tangerang"
                 required
               />
             </div>
-
             <div>
-              <label className="block text-sm font-medium mb-2">Monthly Rent ($) *</label>
-              <input
-                type="number"
-                value={formData.price}
-                onChange={(e) => setFormData(prev => ({ ...prev, price: Number(e.target.value) }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="3500"
+              <Label className="block text-sm font-medium mb-2">
+                Postal Code *
+              </Label>
+              <Input
+                type="text"
+                value={formData.address.postalCode}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    address: { ...p.address, postalCode: e.target.value },
+                  }))
+                }
+                className="w-full input-style"
+                placeholder="15310"
                 required
-                min="0"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2">Description *</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring min-h-[100px]"
-              placeholder="Describe your property, features, and nearby amenities..."
-              required
-            />
           </div>
         </div>
 
-        {/* Address */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Address</h3>
-          
-          <div>
-            <label className="block text-sm font-medium mb-2">Street Address *</label>
-            <input
-              type="text"
-              value={formData.address}
-              onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder="123 Main St"
-              required
-            />
+        {/* === Property & Rent Details === */}
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">
+            Property & Rent Details
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Property Type *
+              </Label>
+              <Select
+                value={formData.propertyType}
+                onValueChange={(value) =>
+                  setFormData((p) => ({ ...p, propertyType: value }))
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a property type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Apartment">Apartment</SelectItem>
+                  <SelectItem value="House">House</SelectItem>
+                  <SelectItem value="Dorm Room">Dorm Room</SelectItem>
+                  <SelectItem value="Studio">Studio</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Total Rooms *
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.totalRooms}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    totalRooms: Number(e.target.value),
+                  }))
+                }
+                className="w-full input-style"
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Total Bathrooms *
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.totalBathrooms}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    totalBathrooms: Number(e.target.value),
+                  }))
+                }
+                className="w-full input-style"
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Max Occupancy *
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.maxOccupancy}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    maxOccupancy: Number(e.target.value),
+                  }))
+                }
+                className="w-full input-style"
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Size (sqm)
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                value={formData.size}
+                onChange={(e) =>
+                  setFormData((p) => ({ ...p, size: Number(e.target.value) }))
+                }
+                className="w-full input-style"
+                placeholder="70"
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Rent Amount *
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                value={formData.rent.amount}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    rent: { ...p.rent, amount: Number(e.target.value) },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Currency *
+              </Label>
+              <Select
+                value={formData.rent.currency}
+                onValueChange={(value) =>
+                  setFormData((p) => ({
+                    ...p,
+                    rent: { ...p.rent, currency: value },
+                  }))
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a currency" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="IDR">IDR</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">Period *</Label>
+              <Select
+                value={formData.rent.period}
+                onValueChange={(value: "monthly" | "yearly") =>
+                  setFormData((p) => ({
+                    ...p,
+                    rent: {
+                      ...p.rent,
+                      period: value,
+                    },
+                  }))
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select rent period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                  <SelectItem value="yearly">Yearly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
+        </div>
 
+        {/* === Lease Terms === */}
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">Lease Terms</h3>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <label className="block text-sm font-medium mb-2">City *</label>
-              <input
-                type="text"
-                value={formData.city}
-                onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="San Francisco"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">State *</label>
-              <input
-                type="text"
-                value={formData.state}
-                onChange={(e) => setFormData(prev => ({ ...prev, state: e.target.value }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="CA"
-                required
-                maxLength={2}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">ZIP Code *</label>
-              <input
-                type="text"
-                value={formData.zipCode}
-                onChange={(e) => setFormData(prev => ({ ...prev, zipCode: e.target.value }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="94102"
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Property Details */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Property Details</h3>
-          
-          <div className="grid gap-4 md:grid-cols-3">
-            <div>
-              <label className="block text-sm font-medium mb-2">Bedrooms *</label>
-              <select
-                value={formData.bedrooms}
-                onChange={(e) => setFormData(prev => ({ ...prev, bedrooms: Number(e.target.value) }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                {[1, 2, 3, 4, 5, 6].map(num => (
-                  <option key={num} value={num}>
-                    {num} {num === 1 ? 'Bedroom' : 'Bedrooms'}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Bathrooms *</label>
-              <select
-                value={formData.bathrooms}
-                onChange={(e) => setFormData(prev => ({ ...prev, bathrooms: Number(e.target.value) }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                {[1, 1.5, 2, 2.5, 3, 3.5, 4].map(num => (
-                  <option key={num} value={num}>
-                    {num} {num === 1 ? 'Bathroom' : 'Bathrooms'}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Square Footage</label>
-              <input
+              <Label className="block text-sm font-medium mb-2">
+                Min. Duration (Months) *
+              </Label>
+              <Input
                 type="number"
-                value={formData.squareFootage}
-                onChange={(e) => setFormData(prev => ({ ...prev, squareFootage: Number(e.target.value) }))}
-                className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-                placeholder="1200"
+                min="1"
+                value={formData.leaseTerms.minDuration}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    leaseTerms: {
+                      ...p.leaseTerms,
+                      minDuration: Number(e.target.value),
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Security Deposit *
+              </Label>
+              <Input
+                type="number"
                 min="0"
+                value={formData.leaseTerms.deposit}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    leaseTerms: {
+                      ...p.leaseTerms,
+                      deposit: Number(e.target.value),
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
+            </div>
+            <div>
+              {/* to do: change this to shadcn */}
+              <Label className="block text-sm font-medium mb-2">
+                Move-in Date *
+              </Label>
+              <Input
+                type="date"
+                value={formatDateForInput(formData.leaseTerms.moveInDate)}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    leaseTerms: {
+                      ...p.leaseTerms,
+                      moveInDate: new Date(e.target.value), // convert string to Timestamp
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
               />
             </div>
           </div>
-
           <div>
-            <label className="block text-sm font-medium mb-2">Available From *</label>
-            <input
-              type="date"
-              value={formData.availableFrom}
-              onChange={(e) => setFormData(prev => ({ ...prev, availableFrom: e.target.value }))}
-              className="w-full px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-              required
+            <Label className="block text-sm font-medium mb-2">
+              Cancellation Policy
+            </Label>
+            <Textarea
+              value={formData.leaseTerms.cancellationPolicy}
+              onChange={(e) =>
+                setFormData((p) => ({
+                  ...p,
+                  leaseTerms: {
+                    ...p.leaseTerms,
+                    cancellationPolicy: e.target.value,
+                  },
+                }))
+              }
+              className="w-full input-style min-h-[80px]"
+              placeholder="e.g., 30-day notice required..."
             />
           </div>
         </div>
 
-        {/* Amenities */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Amenities</h3>
-          
+        {/* === Features & Rules === */}
+        <div className="grid gap-8 md:grid-cols-2 border-b pb-6">
+          {/* Amenities */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-primary">Amenities</h3>
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                value={newAmenity}
+                onChange={(e) => setNewAmenity(e.target.value)}
+                className="flex-1 input-style"
+                placeholder="e.g., WiFi, AC, Kitchen"
+                onKeyPress={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (handleAddItem(newAmenity, "amenities"))
+                      setNewAmenity("");
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                onClick={() => {
+                  if (handleAddItem(newAmenity, "amenities")) setNewAmenity("");
+                }}
+                className="btn-secondary"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+            {formData.amenities.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {formData.amenities.map((item) => (
+                  <div key={item} className="tag">
+                    {item}
+                    <Button
+                      type="button"
+                      onClick={() => handleRemoveItem(item, "amenities")}
+                      className="ml-1"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Utilities Included */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-primary">
+              Utilities Included
+            </h3>
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                value={newUtility}
+                onChange={(e) => setNewUtility(e.target.value)}
+                className="flex-1 input-style"
+                placeholder="e.g., Water, Electricity"
+                onKeyPress={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (handleAddItem(newUtility, "utilitiesIncluded"))
+                      setNewUtility("");
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                onClick={() => {
+                  if (handleAddItem(newUtility, "utilitiesIncluded"))
+                    setNewUtility("");
+                }}
+                className="btn-secondary"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+            {formData.utilitiesIncluded.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {formData.utilitiesIncluded.map((item) => (
+                  <div key={item} className="tag">
+                    {item}
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        handleRemoveItem(item, "utilitiesIncluded")
+                      }
+                      className="ml-1"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* House Rules */}
+          <div className="space-y-3 col-span-1 md:col-span-2">
+            <h3 className="text-lg font-medium text-primary">House Rules</h3>
+            <div className="flex items-center gap-6">
+              <Label className="flex items-center gap-2 cursor-pointer">
+                {/* to do: change to shadcn */}
+                <Input
+                  type="checkbox"
+                  checked={formData.rules.petsAllowed}
+                  onChange={(e) =>
+                    setFormData((p) => ({
+                      ...p,
+                      rules: { ...p.rules, petsAllowed: e.target.checked },
+                    }))
+                  }
+                  className="h-4 w-4"
+                />
+                <span>Pets Allowed</span>
+              </Label>
+              <Label className="flex items-center gap-2 cursor-pointer">
+                {/* to do: change to shadcn */}
+                <Input
+                  type="checkbox"
+                  checked={formData.rules.smokingAllowed}
+                  onChange={(e) =>
+                    setFormData((p) => ({
+                      ...p,
+                      rules: { ...p.rules, smokingAllowed: e.target.checked },
+                    }))
+                  }
+                  className="h-4 w-4"
+                />
+                <span>Smoking Allowed</span>
+              </Label>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">Property Photos</h3>
+          <p className="text-sm text-muted-foreground">
+            Add URLs of your property photos. The first image will be used as
+            the primary photo.
+          </p>
           <div className="flex gap-2">
             <input
-              type="text"
-              value={newAmenity}
-              onChange={(e) => setNewAmenity(e.target.value)}
-              className="flex-1 px-3 py-2 border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Add amenity (e.g., Parking, Gym)"
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddAmenity();
-                }
-              }}
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/*"
+              className="hidden"
             />
-            <button
+            <Button
               type="button"
-              onClick={handleAddAmenity}
-              className="px-4 py-2 border border-input rounded-lg hover:bg-accent transition-colors"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
             >
-              <Plus className="h-4 w-4" />
-            </button>
+              Add Photo
+            </Button>
           </div>
-
-          {formData.amenities.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {formData.amenities.map((amenity, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-1 bg-accent text-accent-foreground px-3 py-1 rounded-full text-sm"
-                >
-                  {amenity}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveAmenity(amenity)}
-                    className="hover:text-destructive"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="relative aspect-video rounded-lg overflow-hidden border max-w-xs">
+            {photoUrl && (
+              <img
+                src={photoUrl}
+                alt={`Property photo`}
+                className="w-full h-full object-cover"
+              />
+            )}
+          </div>
         </div>
 
-        {/* Status */}
-        <div className="flex items-center justify-between p-4 border rounded-lg">
-          <div>
-            <label className="block text-sm font-medium">Listing Status</label>
-            <div className="text-sm text-muted-foreground">
-              {formData.isActive ? 'Visible to applicants' : 'Hidden from applicants'}
+        <div className="space-y-4 border-b pb-6">
+          <h3 className="text-lg font-medium text-primary">Property Photos</h3>
+          <p className="text-sm text-muted-foreground">
+            Add URLs of your property photos. The first image will be used as
+            the primary photo.
+          </p>
+          <div className="grid gap-4 md:grid-cols-3">
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Longitude
+              </Label>
+              <Input
+                type="number"
+                min="-180"
+                max="180"
+                value={formData.geoLocation.coordinates[0]}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    geoLocation: {
+                      ...p.geoLocation,
+                      coordinates: [
+                        Number(e.target.value), // new longitude
+                        p.geoLocation.coordinates[1], // keep latitude unchanged
+                      ],
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">Latitude</Label>
+              <Input
+                type="number"
+                min="-90"
+                max="90"
+                value={formData.geoLocation.coordinates[1]}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    geoLocation: {
+                      ...p.geoLocation,
+                      coordinates: [
+                        p.geoLocation.coordinates[0], // keep latitude unchanged
+                        Number(e.target.value), // new longitude
+                      ],
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
             </div>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
+        </div>
+
+        {/* === Status === */}
+        <div className="flex items-center justify-between p-4 border rounded-lg bg-background">
+          <div>
+            <Label className="block font-medium">Listing Availability</Label>
+            <div className="text-sm text-muted-foreground">
+              {formData.isAvailable
+                ? "Visible to students"
+                : "Hidden from search"}
+            </div>
+          </div>
+          <Label className="relative inline-flex items-center cursor-pointer">
+            <Input
               type="checkbox"
-              checked={formData.isActive}
-              onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
+              checked={formData.isAvailable}
+              onChange={(e) =>
+                setFormData((p) => ({ ...p, isAvailable: e.target.checked }))
+              }
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-          </label>
+            <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+          </Label>
         </div>
 
-        {/* Form Actions */}
-        <div className="flex gap-3 justify-end pt-6 border-t">
-          <button
+        {/* === Form Actions === */}
+        <div className="flex gap-3 justify-end pt-4">
+          <Button
             type="button"
             onClick={onCancel}
-            className="px-6 py-2 border border-input rounded-lg hover:bg-accent transition-colors"
+            className="btn-secondary px-6 py-2"
           >
             Cancel
-          </button>
-          <button
-            type="submit"
-            className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
-          >
-            {listing ? 'Update Listing' : 'Create Listing'}
-          </button>
+          </Button>
+          <Button type="submit" className="btn-primary px-6 py-2">
+            {initialData ? "Update Listing" : "Create Listing"}
+          </Button>
         </div>
       </form>
     </div>

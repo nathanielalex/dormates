@@ -1,51 +1,102 @@
 // src/components/owner-dashboard/ListingsManager.tsx
-import { useState } from 'react';
-import { Plus, Edit, Trash2, Eye, EyeOff } from 'lucide-react';
-import { RentalListing } from '@/types';
-import { ListingForm } from './listingForm';
+import { useEffect, useState } from "react";
+import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
+import { ListingForm } from "./listingForm"; // Assuming ListingForm is also updated
+import { Timestamp } from "firebase/firestore";
+import { Property, PropertyData } from "@/types/property";
+import { createProperty, getPropertiesByOwner } from "@/firebase/services/property";
+import { useAuth } from "@/context/AuthContext";
+
+// Helper to format date from Firestore Timestamp or Date object
+const formatDate = (date: Timestamp | Date): string => {
+  if (date instanceof Timestamp) {
+    return date.toDate().toLocaleDateString();
+  }
+  return new Date(date).toLocaleDateString();
+};
 
 interface ListingsManagerProps {
-  listings: RentalListing[];
-  onAddListing: (listing: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  onUpdateListing: (id: string, updates: Partial<RentalListing>) => void;
+  listings: PropertyData[];
+  // The form will likely handle a subset of fields, not system-generated ones like id, ownerId, etc.
+  onAddListing: (
+    listing: Omit<PropertyData, "id" | "createdAt" | "ownerId">
+  ) => void;
+  onUpdateListing: (id: string, updates: Partial<PropertyData>) => void;
   onDeleteListing: (id: string) => void;
 }
 
-export function ListingsManager({
-  listings,
-  onAddListing,
-  onUpdateListing,
-  onDeleteListing,
-}: ListingsManagerProps) {
+export function ListingsManager() {
+  const auth = useAuth();
   const [showForm, setShowForm] = useState(false);
-  const [editingListing, setEditingListing] = useState<RentalListing | null>(null);
+  const [editingListing, setEditingListing] = useState<PropertyData | null>(
+    null
+  );
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
-  const handleSubmit = (data: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+
+    const fetchProperties = async () => {
+      if (!auth.user) return;
+      try {
+        setLoading(true);
+        const userProperties = await getPropertiesByOwner(auth.user.uid);
+        setProperties(userProperties);
+      } catch (err) {
+        setError(`Failed to fetch properties: ${err}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperties();
+  }, [auth.user]); // Run when userId changes
+
+  const handleSubmit = async (
+    data: Omit<PropertyData, "id" | "createdAt" | "ownerId">
+  ) => {
     if (editingListing) {
-      onUpdateListing(editingListing.id, data);
+      // onUpdateListing(editingListing.id, data);
       setEditingListing(null);
     } else {
-      onAddListing(data);
+      // onAddListing(data);
+      const propertyData: Omit<PropertyData, "id" | "createdAt"> = {
+        ...data,
+        ownerId: auth.user?.uid,
+      } as PropertyData;
+      const newProperty = await createProperty(propertyData);
+      console.log(newProperty);
     }
     setShowForm(false);
   };
 
-  const handleToggleStatus = (id: string, currentStatus: boolean) => {
-    onUpdateListing(id, { isActive: !currentStatus });
+  const handleToggleAvailability = (id: string, currentStatus: boolean) => {
+    // onUpdateListing(id, { isAvailable: !currentStatus });
   };
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Manage Rental Listings</h2>
+          <h2 className="text-2xl font-bold tracking-tight">
+            Manage Rental Listings
+          </h2>
           <p className="text-muted-foreground">
             Add, update, and manage your property listings
           </p>
         </div>
-        <button 
-          onClick={() => setShowForm(true)}
+        <button
+          onClick={() => {
+            setEditingListing(null);
+            setShowForm(true);
+          }}
           className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
         >
           <Plus className="h-4 w-4" />
@@ -55,7 +106,8 @@ export function ListingsManager({
 
       {showForm || editingListing ? (
         <ListingForm
-          listing={editingListing || undefined}
+          // Pass initialData instead of 'listing' for clarity
+          initialData={editingListing || undefined}
           onSubmit={handleSubmit}
           onCancel={() => {
             setShowForm(false);
@@ -64,21 +116,33 @@ export function ListingsManager({
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {listings.map((listing) => (
-            <div key={listing.id} className="bg-card rounded-lg border overflow-hidden shadow-sm">
+          {properties.map((listing) => (
+            <div
+              key={listing.id}
+              className="bg-card rounded-lg border overflow-hidden shadow-sm"
+            >
               <div className="p-6 pb-4">
                 <div className="flex justify-between items-start mb-3">
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-lg truncate">{listing.title}</h3>
+                    <h3 className="font-semibold text-lg truncate">
+                      {listing.title}
+                    </h3>
                     <p className="text-muted-foreground text-sm truncate">
-                      {listing.address}, {listing.city}, {listing.state}
+                      {listing.address.street}, {listing.address.city}
                     </p>
                   </div>
                   <button
-                    onClick={() => handleToggleStatus(listing.id, listing.isActive)}
+                    onClick={() =>
+                      handleToggleAvailability(listing.id, listing.isAvailable)
+                    }
                     className="p-1 rounded hover:bg-accent transition-colors ml-2"
+                    title={
+                      listing.isAvailable
+                        ? "Mark as unavailable"
+                        : "Mark as available"
+                    }
                   >
-                    {listing.isActive ? (
+                    {listing.isAvailable ? (
                       <Eye className="h-4 w-4 text-green-600" />
                     ) : (
                       <EyeOff className="h-4 w-4 text-muted-foreground" />
@@ -88,33 +152,46 @@ export function ListingsManager({
 
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Price:</span>
-                    <span className="font-semibold">${listing.price}/month</span>
+                    <span className="text-muted-foreground">Rent:</span>
+                    <span className="font-semibold">
+                      {new Intl.NumberFormat("en-US", {
+                        style: "currency",
+                        currency: listing.rent.currency,
+                      }).format(listing.rent.amount)}
+                      /{listing.rent.period}
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Bed/Bath:</span>
-                    <span>{listing.bedrooms}bd / {listing.bathrooms}ba</span>
+                    <span className="text-muted-foreground">Rooms/Baths:</span>
+                    <span>
+                      {listing.totalRooms} rooms / {listing.totalBathrooms}{" "}
+                      baths
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Available:</span>
-                    <span>{new Date(listing.availableFrom).toLocaleDateString()}</span>
+                    <span className="text-muted-foreground">Type:</span>
+                    <span>{listing.propertyType}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Move-in:</span>
+                    <span>{formatDate(listing.leaseTerms.moveInDate)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Status:</span>
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        listing.isActive
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800'
+                        listing.isAvailable
+                          ? "bg-green-100 text-green-800"
+                          : "bg-gray-100 text-gray-800"
                       }`}
                     >
-                      {listing.isActive ? 'Active' : 'Inactive'}
+                      {listing.isAvailable ? "Available" : "Unavailable"}
                     </span>
                   </div>
                 </div>
-                
+
                 {listing.amenities.length > 0 && (
-                  <div className="mt-3">
+                  <div className="mt-4">
                     <div className="flex flex-wrap gap-1">
                       {listing.amenities.slice(0, 3).map((amenity, index) => (
                         <span
@@ -133,10 +210,13 @@ export function ListingsManager({
                   </div>
                 )}
               </div>
-              
+
               <div className="flex border-t bg-muted/50">
                 <button
-                  onClick={() => setEditingListing(listing)}
+                  onClick={() => {
+                    setEditingListing(listing);
+                    setShowForm(true);
+                  }}
                   className="flex-1 flex items-center justify-center gap-1 py-3 text-sm hover:bg-accent transition-colors"
                 >
                   <Edit className="h-3 w-3" />
@@ -155,13 +235,13 @@ export function ListingsManager({
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {deleteConfirm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-card rounded-lg border p-6 max-w-md w-full">
             <h3 className="text-lg font-semibold mb-2">Delete Listing</h3>
             <p className="text-muted-foreground mb-6">
-              Are you sure you want to delete this listing? This action cannot be undone.
+              Are you sure you want to delete this listing? This action cannot
+              be undone.
             </p>
             <div className="flex gap-3 justify-end">
               <button
@@ -171,10 +251,12 @@ export function ListingsManager({
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  onDeleteListing(deleteConfirm);
-                  setDeleteConfirm(null);
-                }}
+                // onClick={() => {
+                //   if (deleteConfirm) {
+                //     onDeleteListing(deleteConfirm);
+                //   }
+                //   setDeleteConfirm(null);
+                // }}
                 className="px-4 py-2 text-sm bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
               >
                 Delete
