@@ -51,7 +51,7 @@ export default function HomePage() {
         <HeroSection />
 
         {/* Features Section */}
-        <section id="features" className="py-16 md:py-20 bg-gradient-to-b from-muted/10 via-muted/20 to-background relative overflow-hidden">
+        <section id="features" className="py-16 md:py-15 mt-30 bg-foreground/5 h-screen  flex justify-center items-center relative overflow-hidden">
           {/* Background decoration */}
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl"></div>
