@@ -29,7 +29,7 @@ export default function RegisterPage() {
       return;
     }
     // On successful signup, redirect to the dashboard
-    router.push("/");
+    router.push("/profile/create");
   };
 
   return (
