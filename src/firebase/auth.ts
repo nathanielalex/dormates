@@ -7,36 +7,49 @@ import {
   UserCredential,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
-import { createUserProfile } from "./services/users";
+import { createUser, StudentUser } from "./services/users";
 
 export const signUpWithEmail = async (
   email: string,
   password: string
 ): Promise<{ result: UserCredential | null; error: Error | null }> => {
   try {
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
 
     if (!user.email) {
       throw new Error("User email is null");
     }
 
-    await createUserProfile(user.uid, {
+    // 👇 Example: Create a default StudentUser object (you can customize or collect more info from form)
+    const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
       email: user.email,
-      role: "member",
-    });
+      name: "", // You should collect this from the sign-up form
+      profilePictureUrl: user.photoURL ?? "",
+      role: "student",
+      university: "",
+      major: "",
+      hometown: "",
+      housingPreferences: {
+        maxBudget: 0,
+        leaseDuration: 0,
+        roomType: "Private",
+      },
+      lifestylePreferences: {
+        smoking: "No",
+        pets: "No",
+        quietHours: "10 PM - 8 AM",
+      },
+    };
+
+    await createUser(user.uid, studentUser);
 
     return { result: userCredential, error: null };
   } catch (error) {
     console.error("Error signing up:", error);
     return {
       result: null,
-      error: error as Error, // Cast for type safety
+      error: error as Error,
     };
   }
 };
