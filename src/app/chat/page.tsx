@@ -270,16 +270,21 @@ export default function MessagesPage() {
           <Link href="/" className="text-2xl font-bold text-primary">
             Dormate
           </Link>
+
           <nav className="hidden items-center space-x-4 md:flex">
-            {/* <Button variant="ghost">Log In</Button> */}
-            <Button className="bg-primary hover:bg-primary/90">Logout</Button>
+            <Link href="/">
+              <Button className="bg-primary hover:bg-primary/90">
+                Logout
+              </Button>
+            </Link>
           </nav>
+
           <Button variant="ghost" size="icon" className="md:hidden">
             <Menu className="h-6 w-6" />
           </Button>
         </div>
       </header>
-
+      
       {/* Main Content */}
       <main className="flex-1 flex overflow-hidden">
         {isMobileView ? (
