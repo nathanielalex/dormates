@@ -4,113 +4,264 @@
 import Link from "next/link";
 import Image from "next/image";
 
-// Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, Eye, EyeOff, Mail, Lock } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { signIn } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const { signIn, signInWithGoogle } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const { result, error } = await signIn(email, password);
+    setIsLoading(true);
+
+    const { error } = await signIn(email, password);
 
     if (error) {
       setError(error.message);
+      setIsLoading(false);
       return;
     }
-    // On successful login, redirect to the dashboard
-    router.push("/");
+    router.push("/dashboard");
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError(null);
+    setIsLoading(true);
+
+    const { error } = await signInWithGoogle();
+
+    if (error) {
+      setError(error.message);
+      setIsLoading(false);
+      return;
+    }
+    router.push("/dashboard");
   };
 
   return (
-    <div className="w-full h-screen lg:grid lg:grid-cols-2">
-      {/* Left Panel: Visual */}
-      <div className="hidden bg-muted lg:block relative">
+    <div className="w-full min-h-screen lg:grid lg:grid-cols-2 relative">
+      <div className="hidden lg:block relative bg-muted overflow-hidden">
         <Image
-          src="/placeholder-login.jpg" // A relevant, high-quality background image
-          alt="Students in a modern dorm room"
-          layout="fill"
-          objectFit="cover"
+          src="/house1.jpg"
+          alt="Modern student housing"
+          fill
+          className="object-cover opacity-70"
+          priority
         />
-        <div className="absolute inset-0 bg-zinc-900/60 flex flex-col justify-end p-12 text-white">
-          <h2 className="text-4xl font-bold">
-            Your college journey starts here.
-          </h2>
-          <p className="mt-4 text-lg leading-relaxed">
-            Find your community, your space, and your next big adventure. All in
-            one place.
-          </p>
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-primary/40 to-primary/30"></div>
+
+        <div className="absolute top-10 right-10 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 left-10 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
+
+        <div className="absolute inset-0 flex flex-col justify-between p-12 text-white">
+          <Link href="/" className="flex items-center gap-2 text-white/90 hover:text-white transition-colors group">
+            <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="text-sm font-medium">Back to Home</span>
+          </Link>
+
+          <div className="space-y-6">
+            <h1 className="text-5xl font-bold leading-tight">
+              Find Your Perfect<br />
+              <span className="text-secondary">College Home</span>
+            </h1>
+            <p className="text-lg text-white/90 max-w-md leading-relaxed">
+              Join thousands of students finding safe, affordable housing and compatible roommates near campus.
+            </p>
+
+            {/* Stats
+            <div className="flex gap-8 pt-4">
+              <div>
+                <div className="text-3xl font-bold">10,000+</div>
+                <div className="text-sm text-white/80">Active Students</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold">5,000+</div>
+                <div className="text-sm text-white/80">Listings</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold">50+</div>
+                <div className="text-sm text-white/80">Universities</div>
+              </div>
+            </div> */}
+          </div>
         </div>
       </div>
 
       {/* Right Panel: Form */}
-      <div className="flex items-center justify-center py-12 px-4">
-        <div className="mx-auto grid w-[350px] gap-6">
-          <div className="grid gap-2 text-center">
-            <h1 className="text-3xl font-bold">Welcome Back!</h1>
-            <p className="text-balance text-muted-foreground">
-              Enter your email below to log in to your account
-            </p>
+      <div className="flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-muted/10 to-background relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute top-20 right-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 left-10 w-80 h-80 bg-secondary/5 rounded-full blur-3xl"></div>
+
+        <div className="mx-auto w-full max-w-md relative z-10">
+          {/* Mobile back button */}
+          <Link
+            href="/"
+            className="lg:hidden flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 group"
+          >
+            <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+            <span className="text-sm font-medium">Back to Home</span>
+          </Link>
+
+          {/* Logo for mobile */}
+          <div className="lg:hidden mb-8 text-center">
+            <Link href="/" className="text-2xl font-bold text-primary">
+              Dormates.
+            </Link>
           </div>
 
-          <Card>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="pt-6 grid gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
+          <div className="space-y-5">
+            {/* Header */}
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight">Welcome Back</h1>
+              <p className="text-xs text-muted-foreground">
+                Enter your credentials to access your account
+              </p>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Email Field */}
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-xs font-medium">
+                  Email Address
+                </Label>
+                <div className="relative">
+                  <Mail className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="m@example.com"
+                    placeholder="you@university.edu"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    className="pl-9 h-9 text-sm"
                   />
                 </div>
-                <div className="grid gap-2">
-                  <div className="flex items-center">
-                    <Label htmlFor="password">Password</Label>
-                    <Link
-                      href="/forgot-password"
-                      className="ml-auto inline-block text-sm underline"
-                    >
-                      Forgot your password?
-                    </Link>
-                  </div>
+              </div>
+
+              {/* Password Field */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="text-xs font-medium">
+                    Password
+                  </Label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-[10px] text-primary hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                   <Input
                     id="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="pl-9 pr-9 h-9 text-sm"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" />
+                    )}
+                  </button>
                 </div>
-                {error && (
-                  <p className="text-red-600 text-sm font-medium">{error}</p>
-                )}
-                <Button type="submit" className="w-full">
-                  Login
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+              </div>
 
-          <div className="mt-4 text-center text-sm">
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className="underline">
-              Sign up
-            </Link>
+              {/* Error Message */}
+              {error && (
+                <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5">
+                  <p className="text-destructive text-xs font-medium">{error}</p>
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <Button
+                type="submit"
+                className="w-full h-9 text-xs font-semibold"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <span className="animate-spin"></span>
+                    Signing in...
+                  </span>
+                ) : (
+                  "Sign In"
+                )}
+              </Button>
+            </form>
+
+            {/* Divider */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-[10px] uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with
+                </span>
+              </div>
+            </div>
+
+            {/* Google Login */}
+            <Button
+              variant="outline"
+              type="button"
+              className="w-full h-9 text-xs"
+              onClick={handleGoogleSignIn}
+              disabled={isLoading}
+            >
+              <svg className="h-4 w-4 mr-1.5" viewBox="0 0 24 24">
+                <path
+                  fill="currentColor"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="currentColor"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="currentColor"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                />
+                <path
+                  fill="currentColor"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                />
+              </svg>
+              Continue with Google
+            </Button>
+
+            {/* Sign Up Link */}
+            <div className="text-center text-xs text-muted-foreground">
+              Don&apos;t have an account?{" "}
+              <Link href="/register" className="text-primary font-semibold hover:underline">
+                Sign up for free
+              </Link>
+            </div>
           </div>
         </div>
       </div>

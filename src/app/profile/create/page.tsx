@@ -63,16 +63,16 @@ export default function CreateProfilePage() {
   const [step, setStep] = useState(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState<ProfileFormData>({
-    name: "Nathaniel Alexander",
-    university: "Binus University",
-    major: "Computer Science",
-    hometown: "South Tangerang",
-    bio: "Looking for clean and studious roommates who are also down to explore the city on weekends. I enjoy coding, hiking, and finding the best local coffee.",
+    name: "",
+    university: "",
+    major: "",
+    hometown: "",
+    bio: "",
     profilePicture: null,
     profilePictureUrl: "",
     maxBudget: [800],
-    leaseDuration: "12",
-    roomType: "Private",
+    leaseDuration: "",
+    roomType: "",
     smoking: "No",
     pets: "No",
     quietHours: "10 PM - 8 AM",

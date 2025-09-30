@@ -3,8 +3,13 @@
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithPhoneNumber,
+  RecaptchaVerifier,
+  GoogleAuthProvider,
   signOut,
   UserCredential,
+  ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
 import { createUser, StudentUser } from "./services/users";
@@ -61,6 +66,107 @@ export async function signInWithEmail(
 ): Promise<{ result: UserCredential | null; error: Error | null }> {
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
+    return { result, error: null };
+  } catch (error) {
+    return { result: null, error: error as Error };
+  }
+}
+
+// Sign In with Google
+export async function signInWithGoogle(): Promise<{ result: UserCredential | null; error: Error | null }> {
+  try {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+
+    // Check if user document exists, if not create one
+    const user = result.user;
+    if (user.email) {
+      const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
+        email: user.email,
+        name: user.displayName ?? "",
+        profilePictureUrl: user.photoURL ?? "",
+        role: "student",
+        university: "",
+        major: "",
+        hometown: "",
+        housingPreferences: {
+          maxBudget: 0,
+          leaseDuration: 0,
+          roomType: "Private",
+        },
+        lifestylePreferences: {
+          smoking: "No",
+          pets: "No",
+          quietHours: "10 PM - 8 AM",
+        },
+      };
+
+      // Try to create user (will fail silently if already exists)
+      try {
+        await createUser(user.uid, studentUser);
+      } catch (error) {
+        // User document already exists, which is fine
+        console.log("User document already exists");
+      }
+    }
+
+    return { result, error: null };
+  } catch (error) {
+    return { result: null, error: error as Error };
+  }
+}
+
+// Sign In with Phone Number
+export async function signInWithPhone(
+  phoneNumber: string,
+  recaptchaVerifier: RecaptchaVerifier
+): Promise<{ result: ConfirmationResult | null; error: Error | null }> {
+  try {
+    const result = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
+    return { result, error: null };
+  } catch (error) {
+    return { result: null, error: error as Error };
+  }
+}
+
+// Verify Phone Code
+export async function verifyPhoneCode(
+  confirmationResult: ConfirmationResult,
+  code: string
+): Promise<{ result: UserCredential | null; error: Error | null }> {
+  try {
+    const result = await confirmationResult.confirm(code);
+    const user = result.user;
+
+    // Create user document if it doesn't exist
+    if (user.phoneNumber) {
+      const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
+        email: user.email ?? "",
+        name: user.displayName ?? "",
+        profilePictureUrl: user.photoURL ?? "",
+        role: "student",
+        university: "",
+        major: "",
+        hometown: "",
+        housingPreferences: {
+          maxBudget: 0,
+          leaseDuration: 0,
+          roomType: "Private",
+        },
+        lifestylePreferences: {
+          smoking: "No",
+          pets: "No",
+          quietHours: "10 PM - 8 AM",
+        },
+      };
+
+      try {
+        await createUser(user.uid, studentUser);
+      } catch (error) {
+        console.log("User document already exists");
+      }
+    }
+
     return { result, error: null };
   } catch (error) {
     return { result: null, error: error as Error };

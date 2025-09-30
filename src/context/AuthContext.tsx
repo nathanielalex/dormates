@@ -9,7 +9,7 @@ import React, {
   useMemo,
 } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { signInWithEmail, signUpWithEmail, signOutUser } from "@/firebase/auth";
+import { signInWithEmail, signUpWithEmail, signOutUser, signInWithGoogle, signInWithPhone, verifyPhoneCode } from "@/firebase/auth";
 import { auth } from "@/firebase/firebaseConfig";
 
 // Define the shape of the context data
@@ -19,6 +19,9 @@ interface AuthContextType {
   signIn: typeof signInWithEmail;
   signUp: typeof signUpWithEmail;
   signOut: typeof signOutUser;
+  signInWithGoogle: typeof signInWithGoogle;
+  signInWithPhone: typeof signInWithPhone;
+  verifyPhoneCode: typeof verifyPhoneCode;
 }
 
 // Create the context
@@ -48,6 +51,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       signIn: signInWithEmail,
       signUp: signUpWithEmail,
       signOut: signOutUser,
+      signInWithGoogle,
+      signInWithPhone,
+      verifyPhoneCode,
     }),
     [user, loading]
   );
