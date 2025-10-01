@@ -13,12 +13,11 @@ import { signInWithGoogleOwner } from "@/firebase/auth";
 import { useRouter } from "next/navigation";
 
 export function OwnerRegisterForm() {
-  const [name, setName] = useState("");
-  const [companyName, setCompanyName] = useState("");
-  const [contactNumber, setContactNumber] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState(""); // State for confirm password
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false); // State for confirm password visibility
   const [isLoading, setIsLoading] = useState(false);
   const { signUpOwner } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +26,16 @@ export function OwnerRegisterForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    // Check if passwords match
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
     setIsLoading(true);
 
     const { result, error } = await signUpOwner(
-      name,
-      companyName,
-      contactNumber,
       email,
       password
     );
@@ -46,7 +49,7 @@ export function OwnerRegisterForm() {
 
     // Redirect after successful signup
     if (result) {
-      window.location.href = "/owner/dashboard";
+      window.location.href = "/owner/profile/create";
     }
   };
 
@@ -61,7 +64,7 @@ export function OwnerRegisterForm() {
       setIsLoading(false);
       return;
     }
-    router.push("/profile/create");
+    router.push("/owner/profile/create");
   };
 
   return (
@@ -81,63 +84,6 @@ export function OwnerRegisterForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-        {/* Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="owner-name" className="text-xs font-medium">
-            Full Name
-          </Label>
-          <div className="relative">
-            <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              id="owner-name"
-              type="text"
-              placeholder="John Doe"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="pl-9 h-9 text-sm"
-            />
-          </div>
-        </div>
-
-        {/* Company Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="company-name" className="text-xs font-medium">
-            Company Name
-          </Label>
-          <div className="relative">
-            <Building2 className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              id="company-name"
-              type="text"
-              placeholder="Dormates Inc."
-              required
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              className="pl-9 h-9 text-sm"
-            />
-          </div>
-        </div>
-
-        {/* Contact Number */}
-        <div className="space-y-1.5">
-          <Label htmlFor="contact-number" className="text-xs font-medium">
-            Contact Number
-          </Label>
-          <div className="relative">
-            <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              id="contact-number"
-              type="tel"
-              placeholder="+62 812-3456-7890"
-              required
-              value={contactNumber}
-              onChange={(e) => setContactNumber(e.target.value)}
-              className="pl-9 h-9 text-sm"
-            />
-          </div>
-        </div>
-
         {/* Email */}
         <div className="space-y-1.5">
           <Label htmlFor="owner-email" className="text-xs font-medium">
@@ -184,6 +130,38 @@ export function OwnerRegisterForm() {
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Confirm Password */}
+        <div className="space-y-1.5">
+          <Label htmlFor="owner-confirm-password" className="text-xs font-medium">
+            Confirm Password
+          </Label>
+          <div className="relative">
+            <Lock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              id="owner-confirm-password"
+              type={showConfirmPassword ? "text" : "password"}
+              placeholder="••••••••"
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="pl-9 pr-9 h-9 text-sm"
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              onClick={() => setShowConfirmPassword((s) => !s)}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+            >
+              {showConfirmPassword ? (
                 <EyeOff className="h-3.5 w-3.5" />
               ) : (
                 <Eye className="h-3.5 w-3.5" />

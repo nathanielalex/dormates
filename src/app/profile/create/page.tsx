@@ -85,7 +85,7 @@ export default function CreateProfilePage() {
 
     setFieldErrors(errs)
     const isValid = Object.keys(errs).length === 0
-    if (!isValid) setError("Please fix the errors in this step before continuing.")
+    if (!isValid) setError("")
     else setError(null)
     return isValid
   }

@@ -64,9 +64,6 @@ export const signUpWithEmail = async (
 };
 
 export const signUpWithEmailOwner = async (
-  name: string,
-  companyName: string,
-  contactNumber: string,
   email: string,
   password: string
 ): Promise<{ result: UserCredential | null; error: Error | null }> => {
@@ -84,10 +81,10 @@ export const signUpWithEmailOwner = async (
 
     const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
       email: user.email,
-      name: name, // You should collect this from the sign-up form
-      profilePictureUrl: user.photoURL ?? "",
-      companyName: companyName,
-      contactNumber: contactNumber,
+      name: "",
+      profilePictureUrl: "",
+      companyName: "",
+      contactNumber: "",
       role: "owner",
     };
 
@@ -115,10 +112,10 @@ export async function signInWithGoogleOwner(): Promise<{
     if (user.email) {
       const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
         email: user.email,
-        name: user.displayName ?? "",
-        profilePictureUrl: user.photoURL ?? "",
+        name: "",
+        profilePictureUrl: "",
         companyName: "",
-        contactNumber: user.phoneNumber ?? "",
+        contactNumber: "",
         role: "owner",
       };
 
