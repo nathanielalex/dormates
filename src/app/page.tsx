@@ -526,7 +526,7 @@ export default function HomePage() {
                       size="default"
                       className="text-sm h-11 px-10 rounded-full"
                     >
-                      Get Started Free
+                      Get Started for Free  
                     </Button>
                   </Link>
                 </div>
