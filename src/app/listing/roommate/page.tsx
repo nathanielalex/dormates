@@ -4,6 +4,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Menu, Search, Send, ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
 import {
   Dialog,
   DialogContent,
@@ -106,6 +109,12 @@ export default function ButtonMatchPage() {
           </Button>
         </div>
       </header> */}
+
+        <div className="fixed top-4 left-0 w-full flex justify-left px-6">
+            <Link href="/housing/id">
+              <Button variant="ghost">&lt;- Back</Button>
+            </Link>
+          </div>
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col items-center justify-center p-4">
