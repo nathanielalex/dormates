@@ -4,8 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { TypewriterText } from "./TypewriterText";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export function HeroSection() {
+  const [value, setValue] = useState("");
+  const router = useRouter();
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && value.trim() !== "") {
+      router.push(`/housing/search`);
+    }
+  };
+  
   return (
     <section className="pt-35 md:pt-45 pb-0 overflow-hidden bg-gradient-to-b from-background via-background to-muted/10 relative">
       {/* Subtle background decoration for hero */}
@@ -32,7 +44,8 @@ export function HeroSection() {
           />
         </h1>
         <p className="mt-6 max-w-2xl mx-auto text-xs md:text-base text-muted-foreground animate-fade-up animation-delay-200">
-          Safe, affordable housing and roommate matching made simple for students
+          Safe, affordable housing and roommate matching made simple for
+          students
         </p>
         <div className="mt-3 max-w-xl mx-auto flex flex-col sm:flex-row items-center gap-2 p-2 bg-card border rounded-full shadow-sm animate-fade-up animation-delay-300">
           <div className="relative flex-1 w-full">
@@ -41,10 +54,16 @@ export function HeroSection() {
               type="text"
               placeholder="University or city..."
               className="pl-9 h-10 text-sm w-full border-0 rounded-full bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={handleKeyDown}
             />
           </div>
-          <Button size="sm" className="w-full sm:w-auto h-10 text-xs rounded-full px-8">
-            Search
+          <Button
+            size="sm"
+            className="w-full sm:w-auto h-10 text-xs rounded-full px-8"
+          >
+            <Link href="/housing/search">Search</Link>
           </Button>
         </div>
       </div>

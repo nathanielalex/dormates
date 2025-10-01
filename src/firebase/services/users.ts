@@ -66,6 +66,7 @@ export async function createUser(
 ): Promise<void> {
   try {
     const userDocRef = doc(db, usersCollection, userId);
+    console.log(userDocRef);
     await setDoc(userDocRef, {
       ...userData,
       createdAt: serverTimestamp(),
