@@ -19,6 +19,21 @@ import { Search, UserIcon } from "lucide-react"
 import Navigation from "@/components/ui/nav"
 import { Input } from "@/components/ui/input"
 
+interface Member {
+  id: number;
+  name: string;
+  avatarUrl: string;
+}
+
+interface Group {
+  id: number;
+  unitName: string;
+  unitDescription: string;
+  totalSpots: number;
+  currentMembers: Member[];
+  preferences: string[];
+}
+
 // --- MOCK DATA (for other sections) ---
 const recentMatches = [
   { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
@@ -44,6 +59,38 @@ const recentMessages = [
     avatarUrl: "/emily.jpg",
   },
 ]
+
+const mockGroups: Group[] = [
+  {
+    id: 1,
+    unitName: "Group for 123 University Ave, Apt 2B",
+    unitDescription: "3 Bedroom / 2 Bath Apartment",
+    totalSpots: 3,
+    currentMembers: [
+      {
+        id: 101,
+        name: "Nathaniel (You)",
+        avatarUrl: "/placeholder-my-avatar.jpg",
+      },
+      { id: 102, name: "Emily Carter", avatarUrl: "/placeholder-avatar-5.jpg" },
+    ],
+    preferences: ["Clean", "Studious", "Non-smoker", "Quiet Hours"],
+  },
+  {
+    id: 2,
+    unitName: "Starting group for The Hub Apartments",
+    unitDescription: "4 Bedroom / 4 Bath Townhouse",
+    totalSpots: 4,
+    currentMembers: [
+      {
+        id: 101,
+        name: "Nathaniel (You)",
+        avatarUrl: "/placeholder-my-avatar.jpg",
+      },
+    ],
+    preferences: ["Social", "Pet Friendly", "Clean", "Night Owl"],
+  },
+];
 // --- END MOCK DATA ---
 
 const UserDashboardPage: NextPage = ({
@@ -112,7 +159,9 @@ const UserDashboardPage: NextPage = ({
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="space-y-1">
                   <CardTitle>Recent Messages</CardTitle>
-                  <CardDescription>You have {recentMessages.length} unread messages.</CardDescription>
+                  <CardDescription>
+                    You have {recentMessages.length} unread messages.
+                  </CardDescription>
                 </div>
                 <Button variant="outline" asChild>
                   <Link href="/chat">View All</Link>
@@ -123,12 +172,17 @@ const UserDashboardPage: NextPage = ({
                   {recentMessages.map((msg) => (
                     <div key={msg.id} className="flex items-center gap-4">
                       <Avatar>
-                        <AvatarImage src={msg.avatarUrl} className="object-cover" />
+                        <AvatarImage
+                          src={msg.avatarUrl}
+                          className="object-cover"
+                        />
                         <AvatarFallback>{msg.name.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
                         <p className="font-semibold">{msg.name}</p>
-                        <p className="text-sm text-muted-foreground truncate">{msg.text}</p>
+                        <p className="text-sm text-muted-foreground truncate">
+                          {msg.text}
+                        </p>
                       </div>
                       <Button variant="secondary" size="sm">
                         Reply
@@ -143,7 +197,9 @@ const UserDashboardPage: NextPage = ({
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="space-y-1">
                   <CardTitle>New Matches</CardTitle>
-                  <CardDescription>Start a conversation with your latest matches.</CardDescription>
+                  <CardDescription>
+                    Start a conversation with your latest matches.
+                  </CardDescription>
                 </div>
                 <Button variant="outline" asChild>
                   <Link href="/chat">View All</Link>
@@ -156,7 +212,10 @@ const UserDashboardPage: NextPage = ({
                     className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
                   >
                     <Avatar className="h-16 w-16">
-                      <AvatarImage src={match.avatarUrl} className="object-cover" />
+                      <AvatarImage
+                        src={match.avatarUrl}
+                        className="object-cover"
+                      />
                       <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <p className="text-sm font-medium">{match.name}</p>
@@ -184,7 +243,9 @@ const UserDashboardPage: NextPage = ({
                     />
                     <div>
                       <p className="font-semibold">{listing.title}</p>
-                      <p className="text-sm text-muted-foreground">${listing.price}/month</p>
+                      <p className="text-sm text-muted-foreground">
+                        ${listing.price}/month
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -196,12 +257,48 @@ const UserDashboardPage: NextPage = ({
               </CardContent>
             </Card>
 
+            <Card>
+              <CardHeader>
+                <CardTitle>My Groups</CardTitle>
+                <CardDescription>The groups you&apos;ve made.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {mockGroups.map((group) => (
+                  <div key={group.id} className="flex items-center gap-4">
+                    {/* Placeholder image */}
+                    <Image
+                      src="/placeholder-1.jpg"
+                      alt={group.unitName}
+                      width={80}
+                      height={80}
+                      className="rounded-md object-cover"
+                    />
+                    <div>
+                      <p className="font-semibold">{group.unitName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {group.unitDescription}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {group.currentMembers.length} of {group.totalSpots}{" "}
+                        spots filled
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                <Link href="/user/tenant">
+                  <Button variant="outline" className="w-full">
+                    View All Groups
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
             {/* The "My Tenants" card is removed from the student dashboard as it's owner-specific */}
           </div>
         </div>
       </main>
     </div>
-  )
+  );
 }
 
 export default UserDashboardPage
