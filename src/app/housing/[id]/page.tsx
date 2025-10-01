@@ -198,19 +198,23 @@ export default function HousingDetailPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Button
-                  size="lg"
-                  className="w-full text-lg h-12 bg-primary hover:bg-primary/90"
-                >
-                  Create Listing
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="w-full text-lg h-12"
-                >
-                  Find tenants
-                </Button>
+                <Link href="/listing/create" className="block">
+                  <Button
+                    size="lg"
+                    className="w-full text-lg h-12 bg-primary hover:bg-primary/90"
+                  >
+                    Create Listing
+                  </Button>
+                </Link>
+                <Link href="/listing/match" className="block">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="w-full text-lg h-12"
+                  >
+                    Find tenants
+                  </Button>
+                </Link>
                 <p className="text-xs text-center text-muted-foreground">
                   Your profile will be shared with the host once you express
                   interest.

@@ -47,7 +47,7 @@ export default function LoginPage() {
       setIsLoading(false);
       return;
     }
-    router.push("/dashboard");
+    router.push("/user/dashboard");
   };
 
   return (

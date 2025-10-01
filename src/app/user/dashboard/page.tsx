@@ -264,9 +264,11 @@ const UserDashboardPage: NextPage = () => {
                     </div>
                   </div>
                 ))}
-                <Button variant="outline" className="w-full">
-                  View All Saved
-                </Button>
+                <Link href="/user/application">
+                  <Button variant="outline" className="w-full">
+                    View All Saved
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
           </div>

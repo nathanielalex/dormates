@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -199,40 +199,41 @@ export default function SearchAndFilterPage() {
           {/* Listings */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {mockListings.map((listing) => (
-              <Card
-                key={listing.id}
-                className="overflow-hidden cursor-pointer transition-all hover:shadow-lg"
-                onMouseEnter={() => setHoveredListingId(listing.id)}
-                onMouseLeave={() => setHoveredListingId(null)}
-              >
-                <div className="flex">
-                  <div className="w-1/3">
-                    <img
-                      src={listing.imageUrl}
-                      alt={listing.title}
-                      width={150}
-                      height={150}
-                      className="object-cover h-full w-full"
-                    />
-                  </div>
-                  <div className="w-2/3 p-4">
-                    <h3 className="font-bold text-lg">{listing.title}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {listing.address}
-                    </p>
-                    <div className="flex items-center space-x-4 text-sm mt-2">
-                      <span>{listing.bedrooms} bed</span>
-                      <span>{listing.bathrooms} bath</span>
+              <Link key={listing.id} href={`/housing/${listing.id}`}>
+                <Card
+                  className="overflow-hidden cursor-pointer transition-all hover:shadow-lg"
+                  onMouseEnter={() => setHoveredListingId(listing.id)}
+                  onMouseLeave={() => setHoveredListingId(null)}
+                >
+                  <div className="flex">
+                    <div className="w-1/3">
+                      <img
+                        src={listing.imageUrl}
+                        alt={listing.title}
+                        width={150}
+                        height={150}
+                        className="object-cover h-full w-full"
+                      />
                     </div>
-                    <p className="text-lg font-semibold text-primary mt-2">
-                      ${listing.price}
-                      <span className="text-sm font-normal text-muted-foreground">
-                        /month
-                      </span>
-                    </p>
+                    <div className="w-2/3 p-4">
+                      <h3 className="font-bold text-lg">{listing.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {listing.address}
+                      </p>
+                      <div className="flex items-center space-x-4 text-sm mt-2">
+                        <span>{listing.bedrooms} bed</span>
+                        <span>{listing.bathrooms} bath</span>
+                      </div>
+                      <p className="text-lg font-semibold text-primary mt-2">
+                        ${listing.price}
+                        <span className="text-sm font-normal text-muted-foreground">
+                          /month
+                        </span>
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
+              </Link>
             ))}
           </div>
         </aside>

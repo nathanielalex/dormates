@@ -1,0 +1,323 @@
+// app/saved-listings/page.tsx
+"use client";
+
+import { NextPage } from "next";
+import React, { useState, useMemo } from "react";
+import Link from "next/link";
+import Image from "next/image";
+
+// Shadcn UI & Lucide Icons
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Search,
+  LayoutGrid,
+  List,
+  BedDouble,
+  Bath,
+  Trash2,
+  Heart,
+  Settings,
+  LogOut,
+  User,
+  LayoutGrid as LayoutGridIcon,
+} from "lucide-react";
+
+// --- TYPE DEFINITION & MOCK DATA ---
+interface SavedListing {
+  id: number;
+  title: string;
+  address: string;
+  price: number;
+  bedrooms: number;
+  bathrooms: number;
+  imageUrl: string;
+  savedAt: Date;
+}
+
+const mockSavedListings: SavedListing[] = [
+  {
+    id: 1,
+    title: "Modern Downtown Loft",
+    address: "123 University Ave, Los Angeles",
+    price: 1200,
+    bedrooms: 2,
+    bathrooms: 2,
+    imageUrl: "/placeholder-1.jpg",
+    savedAt: new Date("2025-09-28"),
+  },
+  {
+    id: 3,
+    title: "Spacious 3-Bedroom Flat",
+    address: "789 Student Way, Los Angeles",
+    price: 950,
+    bedrooms: 3,
+    bathrooms: 2,
+    imageUrl: "/placeholder-3.jpg",
+    savedAt: new Date("2025-09-30"),
+  },
+  {
+    id: 4,
+    title: "Sunny Apartment with Balcony",
+    address: "101 Dorm Row, Los Angeles",
+    price: 1100,
+    bedrooms: 2,
+    bathrooms: 1,
+    imageUrl: "/placeholder-1.jpg",
+    savedAt: new Date("2025-09-25"),
+  },
+  {
+    id: 2,
+    title: "Cozy Campus-Side Studio",
+    address: "456 College St, Los Angeles",
+    price: 850,
+    bedrooms: 1,
+    bathrooms: 1,
+    imageUrl: "/placeholder-2.jpg",
+    savedAt: new Date("2025-10-01"),
+  },
+  {
+    id: 5,
+    title: "Arts District 2-Bedroom",
+    address: "555 Gallery Ct, Los Angeles",
+    price: 1350,
+    bedrooms: 2,
+    bathrooms: 1,
+    imageUrl: "/placeholder-2.jpg",
+    savedAt: new Date("2025-09-29"),
+  },
+];
+
+const user = {
+  name: "Nathaniel",
+  avatarUrl: "/placeholder-my-avatar.jpg",
+};
+// --- END MOCK DATA ---
+
+const SavedListingsPage: NextPage = () => {
+  const [listings, setListings] = useState(mockSavedListings);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortOption, setSortOption] = useState("savedAt-desc");
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
+
+  const filteredAndSortedListings = useMemo(() => {
+    return listings
+      .filter(
+        (listing) =>
+          listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          listing.address.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => {
+        switch (sortOption) {
+          case "price-asc":
+            return a.price - b.price;
+          case "price-desc":
+            return b.price - a.price;
+          case "savedAt-desc":
+            return b.savedAt.getTime() - a.savedAt.getTime();
+          default:
+            return 0;
+        }
+      });
+  }, [listings, searchTerm, sortOption]);
+
+  const removeListing = (id: number) => {
+    setListings((prev) => prev.filter((listing) => listing.id !== id));
+  };
+
+  const ListingCard = ({ listing }: { listing: SavedListing }) => (
+    <Card
+      className={`overflow-hidden transition-all hover:shadow-lg ${
+        layout === "list" ? "flex" : ""
+      }`}
+    >
+      <div
+        className={`relative ${
+          layout === "list" ? "w-1/3 flex-shrink-0" : "h-48"
+        }`}
+      >
+        <Image
+          src={listing.imageUrl}
+          alt={listing.title}
+          layout="fill"
+          objectFit="cover"
+        />
+      </div>
+      <div className="flex flex-col flex-1">
+        <CardHeader>
+          <CardTitle>{listing.title}</CardTitle>
+          <CardDescription>{listing.address}</CardDescription>
+        </CardHeader>
+        <CardContent className="flex-1">
+          <p className="text-xl font-semibold text-primary">
+            ${listing.price}{" "}
+            <span className="text-sm font-normal text-muted-foreground">
+              / person
+            </span>
+          </p>
+          <div className="flex items-center space-x-4 text-sm mt-2 text-foreground/80">
+            <span className="flex items-center gap-2">
+              <BedDouble /> {listing.bedrooms} beds
+            </span>
+            <span className="flex items-center gap-2">
+              <Bath /> {listing.bathrooms} baths
+            </span>
+          </div>
+        </CardContent>
+        <CardFooter className="flex justify-between gap-2">
+          <Button className="flex-1">View Details</Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => removeListing(listing.id)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </CardFooter>
+      </div>
+    </Card>
+  );
+
+  return (
+    <div className="bg-muted/40 min-h-screen">
+      <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
+        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
+          <Link href="/dashboard" className="text-2xl font-bold text-primary">
+            Dormate
+          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Avatar className="cursor-pointer h-9 w-9">
+                <AvatarImage src={user.avatarUrl} />
+                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+              </Avatar>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>
+                <LayoutGridIcon className="mr-2 h-4 w-4" /> Dashboard
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <User className="mr-2 h-4 w-4" /> Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" /> Settings
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-red-500">
+                <LogOut className="mr-2 h-4 w-4" /> Log Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <main className="container mx-auto p-4 md:p-6 lg:p-8">
+        <div className="space-y-2 mb-6">
+          <h1 className="text-3xl font-bold">My Saved Listings</h1>
+          <p className="text-muted-foreground">
+            Browse, sort, and manage all the places you&apos;re interested in.
+          </p>
+        </div>
+
+        {/* Controls */}
+        <div className="flex flex-col md:flex-row gap-4 justify-between items-center mb-6 p-4 bg-card rounded-lg border">
+          <div className="relative w-full md:w-auto md:flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              placeholder="Search by title or address..."
+              className="pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-4 w-full md:w-auto">
+            <Select value={sortOption} onValueChange={setSortOption}>
+              <SelectTrigger className="w-full md:w-[180px]">
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="savedAt-desc">Recently Saved</SelectItem>
+                <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                <SelectItem value="price-desc">Price: High to Low</SelectItem>
+              </SelectContent>
+            </Select>
+            <div>
+              <Button
+                variant={layout === "grid" ? "default" : "outline"}
+                size="icon"
+                onClick={() => setLayout("grid")}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
+              <Button
+                variant={layout === "list" ? "default" : "outline"}
+                size="icon"
+                onClick={() => setLayout("list")}
+              >
+                <List className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Listings Display */}
+        {filteredAndSortedListings.length > 0 ? (
+          <div
+            className={`${
+              layout === "grid"
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                : "space-y-4"
+            }`}
+          >
+            {filteredAndSortedListings.map((listing) => (
+              <ListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        ) : (
+          // Empty State
+          <div className="text-center py-20 bg-card rounded-lg border">
+            <Heart className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold">
+              No Saved Listings Yet
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You haven&apos;t saved any listings. Start searching to find your
+              perfect place!
+            </p>
+            <Button className="mt-6">
+              <Search className="mr-2 h-4 w-4" /> Start Searching
+            </Button>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default SavedListingsPage;
