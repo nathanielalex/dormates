@@ -6,8 +6,10 @@ import { MapPin, Menu, MessageSquare, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import React from "react";
+import { useAuth } from "@/context/AuthContext";
 
 export default function HomePage() {
+  const auth = useAuth();
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     const targetId = e.currentTarget.href.split("#")[1];
@@ -55,20 +57,33 @@ export default function HomePage() {
             </Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden sm:block">
+            {auth.user ? (
               <Button
                 variant="ghost"
                 size="sm"
                 className="text-xs h-8 hover:bg-muted"
+                onClick={auth.signOut}
               >
-                Log In
+                Log Out
               </Button>
-            </Link>
-            <Link href="register">
-              <Button size="sm" className="text-xs h-8 rounded-full">
-                Sign Up
-              </Button>
-            </Link>
+            ) : (
+              <>
+                <Link href="/login" className="hidden sm:block">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs h-8 hover:bg-muted"
+                  >
+                    Log In
+                  </Button>
+                </Link>
+                <Link href="/register">
+                  <Button size="sm" className="text-xs h-8 rounded-full">
+                    Sign Up
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
           <Button variant="ghost" size="icon" className="md:hidden h-8 w-8">
             <Menu className="h-4 w-4" />
