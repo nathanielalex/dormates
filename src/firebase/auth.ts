@@ -12,14 +12,18 @@ import {
   ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
-import { createUser, StudentUser } from "./services/users";
+import { createUser, OwnerUser, StudentUser } from "./services/users";
 
 export const signUpWithEmail = async (
   email: string,
   password: string
 ): Promise<{ result: UserCredential | null; error: Error | null }> => {
   try {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
     const user = userCredential.user;
 
     if (!user.email) {
@@ -59,7 +63,77 @@ export const signUpWithEmail = async (
   }
 };
 
-// Sign In function
+export const signUpWithEmailOwner = async (
+  name: string,
+  companyName: string,
+  contactNumber: string,
+  email: string,
+  password: string
+): Promise<{ result: UserCredential | null; error: Error | null }> => {
+  try {
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+    const user = userCredential.user;
+
+    if (!user.email) {
+      throw new Error("User email is null");
+    }
+
+    const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
+      email: user.email,
+      name: name, // You should collect this from the sign-up form
+      profilePictureUrl: user.photoURL ?? "",
+      companyName: companyName,
+      contactNumber: contactNumber,
+      role: "owner",
+    };
+
+    await createUser(user.uid, ownerUser);
+
+    return { result: userCredential, error: null };
+  } catch (error) {
+    console.error("Error signing up:", error);
+    return {
+      result: null,
+      error: error as Error,
+    };
+  }
+};
+
+export async function signInWithGoogleOwner(): Promise<{
+  result: UserCredential | null;
+  error: Error | null;
+}> {
+  try {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+
+    const user = result.user;
+    if (user.email) {
+      const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
+        email: user.email,
+        name: user.displayName ?? "",
+        profilePictureUrl: user.photoURL ?? "",
+        companyName: "",
+        contactNumber: user.phoneNumber ?? "",
+        role: "owner",
+      };
+
+      try {
+        await createUser(user.uid, ownerUser);
+      } catch (error) {
+        console.log("User document already exists");
+      }
+    }
+
+    return { result, error: null };
+  } catch (error) {
+    return { result: null, error: error as Error };
+  }
+}
 export async function signInWithEmail(
   email: string,
   password: string
@@ -73,7 +147,10 @@ export async function signInWithEmail(
 }
 
 // Sign In with Google
-export async function signInWithGoogle(): Promise<{ result: UserCredential | null; error: Error | null }> {
+export async function signInWithGoogle(): Promise<{
+  result: UserCredential | null;
+  error: Error | null;
+}> {
   try {
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
@@ -122,7 +199,11 @@ export async function signInWithPhone(
   recaptchaVerifier: RecaptchaVerifier
 ): Promise<{ result: ConfirmationResult | null; error: Error | null }> {
   try {
-    const result = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
+    const result = await signInWithPhoneNumber(
+      auth,
+      phoneNumber,
+      recaptchaVerifier
+    );
     return { result, error: null };
   } catch (error) {
     return { result: null, error: error as Error };
