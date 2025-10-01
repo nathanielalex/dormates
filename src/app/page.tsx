@@ -1,11 +1,26 @@
+"use client"; 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MapPin, Menu, MessageSquare, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
+import React from "react"; 
 
 export default function HomePage() {
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const targetId = e.currentTarget.href.split("#")[1];
+    const targetElement = document.getElementById(targetId);
+
+    if (targetElement) {
+      targetElement.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  };
+
   return (
     <div className="bg-background text-foreground min-h-screen">
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border/40 animate-fade-in">
@@ -19,18 +34,21 @@ export default function HomePage() {
           <nav className="hidden items-center gap-6 md:flex">
             <Link
               href="#features"
+              onClick={handleNavClick} 
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Features
             </Link>
             <Link
               href="#how-it-works"
+              onClick={handleNavClick}
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               How It Works
             </Link>
             <Link
               href="#testimonials"
+              onClick={handleNavClick}
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Testimonials
@@ -61,16 +79,13 @@ export default function HomePage() {
       <main>
         <HeroSection />
 
-        {/* Features Section */}
         <section
           id="features"
           className="py-16 md:py-15 mt-30 bg-foreground/5 h-screen  flex justify-center items-center relative overflow-hidden"
         >
-          {/* Background decoration */}
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/5 rounded-full blur-3xl"></div>
-          {/* Smooth transition blend */}
           <div className="absolute top-0 left-0 w-full h-20 bg-gradient-to-b from-muted/10 to-transparent"></div>
 
           <div className="max-w-[75%] mx-auto px-4 relative z-10">
