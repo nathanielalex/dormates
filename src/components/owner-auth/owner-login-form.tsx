@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Mail, Lock, Eye, EyeOff } from "lucide-react"
 import { signInWithGoogleOwner } from "@/firebase/auth"
 import { useRouter } from "next/navigation"
+import { useAuth } from "@/context/AuthContext"
 
 export function OwnerLoginForm() {
   const [email, setEmail] = useState("")
@@ -19,16 +20,20 @@ export function OwnerLoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter();
+  const { signIn } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     setIsLoading(true)
-    // Simulate login
-    setTimeout(() => {
-      // Replace with real owner auth integration
-      setIsLoading(false)
-    }, 800)
+    const { error } = await signIn(email, password);
+
+    if (error) {
+      setError(error.message);
+      setIsLoading(false);
+      return;
+    }
+    router.push("/owner/dashboard");
   }
 
   const handleGoogleSignIn = async () => {
