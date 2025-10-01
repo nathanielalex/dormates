@@ -1,69 +1,32 @@
 // app/dashboard/page.tsx
-"use client";
+"use client"
 
-import { NextPage } from "next";
-import Link from "next/link";
-import Image from "next/image";
+import { NextPage } from "next"
+import Link from "next/link"
+import Image from "next/image"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
+
+// Context & Hooks
+import { useAuth } from "@/context/AuthContext" // Assuming AppUser is exported from AuthContext
 
 // Shadcn UI & Lucide Icons
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Bell,
-  Users,
-  Search,
-  Settings,
-  LogOut,
-  User,
-  LayoutGrid,
-  UserIcon,
-} from "lucide-react";
-import Navigation from "@/components/ui/nav";
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Progress } from "@/components/ui/progress"
+import { Search, UserIcon } from "lucide-react"
+import Navigation from "@/components/ui/nav"
 
-// --- MOCK DATA ---
-const user = {
-  name: "Nathaniel",
-  avatarUrl: "/placeholder-my-avatar.jpg", // A placeholder for the user's avatar
-  profileCompletion: 75,
-};
-
+// --- MOCK DATA (for other sections) ---
 const recentMatches = [
   { id: 1, name: "Emily", avatarUrl: "/placeholder-avatar-5.jpg" },
   { id: 2, name: "David", avatarUrl: "/placeholder-avatar-4.jpg" },
-  { id: 3, name: "Jessica", avatarUrl: "/placeholder-avatar-3.jpg" },
-  { id: 4, name: "Mike", avatarUrl: "/placeholder-avatar-2.jpg" },
-];
+]
 
 const savedListings = [
-  {
-    id: 1,
-    title: "Modern Downtown Loft",
-    price: 1200,
-    imageUrl: "/placeholder-1.jpg",
-  },
-  {
-    id: 3,
-    title: "Spacious 3-Bedroom Flat",
-    price: 950,
-    imageUrl: "/placeholder-3.jpg",
-  },
-];
+  { id: 1, title: "Modern Downtown Loft", price: 1200, imageUrl: "/placeholder-1.jpg" },
+]
 
 const recentMessages = [
   {
@@ -72,33 +35,52 @@ const recentMessages = [
     text: "For sure! Are you free sometime this week?",
     avatarUrl: "/placeholder-avatar-5.jpg",
   },
-  {
-    id: 102,
-    name: "Sarah (Landlord)",
-    text: "Yes, the viewing is confirmed for Friday at 3 PM.",
-    avatarUrl: "https://i.pravatar.cc/150?img=25",
-  },
-];
+]
 // --- END MOCK DATA ---
 
 const UserDashboardPage: NextPage = () => {
+  const { user, loading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading) {
+      if (!user) {
+        router.push("/login") // Redirect unauthenticated users
+      } else if (user.role === "owner") {
+        router.push("/dashboard/owner") // Redirect owners to their specific dashboard
+      }
+      // Students will continue to render this page
+    }
+  }, [user, loading, router])
+
+  // Show a loading screen while user data is being fetched or if the user is an owner being redirected
+  if (loading || !user || user.role === "owner") {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    )
+  }
+
+  // Ensure user.name and user.profilePictureUrl are available for display
+  const userName = user.name || user.email?.split("@")[0] || "User" // Fallback name
+  const userProfilePicture = user.profilePictureUrl || "/placeholder-avatar.jpg" // Fallback avatar
+  const profileCompletion = (user as any).profileCompletion || 0; // Assuming profileCompletion is on the user object, default to 0
+
   return (
     <div className="bg-muted/40 min-h-screen">
-      {/* Header with Logged-in State */}
+      {/* Navigation component should also use `useAuth` to display the user's avatar */}
       <Navigation />
-      {/* Main Dashboard Content */}
+
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
         <div className="space-y-4 mb-8">
-          <h1 className="text-3xl font-bold">Welcome back, {user.name}!</h1>
-          <p className="text-muted-foreground">
-            Here&apos;s what&apos;s new for you at Dormate.
-          </p>
+          <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
+          <p className="text-muted-foreground">Here&apos;s what&apos;s new for you at Dormate.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Left Column */}
+          {/* Left Column (Student Specific) */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Quick Actions Card */}
             <Card>
               <CardHeader>
                 <CardTitle>Get Started</CardTitle>
@@ -109,20 +91,20 @@ const UserDashboardPage: NextPage = () => {
                     <Search className="mr-2 h-6 w-6" /> Find a Place
                   </Button>
                 </Link>
-                <Button size="lg" variant="secondary" className="h-16 text-lg">
-                  <UserIcon className="mr-2 h-6 w-6" /> Update Profile
-                </Button>
+                {/* Link to a profile update page */}
+                <Link href="/profile/edit" className="block w-full">
+                    <Button size="lg" variant="secondary" className="h-16 text-lg w-full">
+                        <UserIcon className="mr-2 h-6 w-6" /> Update Profile
+                    </Button>
+                </Link>
               </CardContent>
             </Card>
 
-            {/* Recent Messages Card */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="space-y-1">
                   <CardTitle>Recent Messages</CardTitle>
-                  <CardDescription>
-                    You have {recentMessages.length} unread messages.
-                  </CardDescription>
+                  <CardDescription>You have {recentMessages.length} unread messages.</CardDescription>
                 </div>
                 <Button variant="outline" asChild>
                   <Link href="/chat">View All</Link>
@@ -138,9 +120,7 @@ const UserDashboardPage: NextPage = () => {
                       </Avatar>
                       <div className="flex-1">
                         <p className="font-semibold">{msg.name}</p>
-                        <p className="text-sm text-muted-foreground truncate">
-                          {msg.text}
-                        </p>
+                        <p className="text-sm text-muted-foreground truncate">{msg.text}</p>
                       </div>
                       <Button variant="secondary" size="sm">
                         Reply
@@ -151,14 +131,11 @@ const UserDashboardPage: NextPage = () => {
               </CardContent>
             </Card>
 
-            {/* My Matches Card */}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="space-y-1">
                   <CardTitle>New Matches</CardTitle>
-                  <CardDescription>
-                    Start a conversation with your latest matches.
-                  </CardDescription>
+                  <CardDescription>Start a conversation with your latest matches.</CardDescription>
                 </div>
                 <Button variant="outline" asChild>
                   <Link href="/chat">View All</Link>
@@ -181,31 +158,8 @@ const UserDashboardPage: NextPage = () => {
             </Card>
           </div>
 
-          {/* Right Column */}
+          {/* Right Column (Student Specific) */}
           <div className="lg:col-span-1 space-y-6">
-            {/* Profile Completion Card */}
-            {/* <Card>
-              <CardHeader>
-                <CardTitle>Complete Your Profile</CardTitle>
-                <CardDescription>
-                  A complete profile attracts better matches.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm text-muted-foreground">
-                    Profile Completion
-                  </p>
-                  <p className="text-sm font-bold text-primary">
-                    {user.profileCompletion}%
-                  </p>
-                </div>
-                <Progress value={user.profileCompletion} />
-                <Button className="w-full mt-4">Continue Profile</Button>
-              </CardContent>
-            </Card> */}
-
-            {/* Saved Listings Card */}
             <Card>
               <CardHeader>
                 <CardTitle>Saved Listings</CardTitle>
@@ -223,9 +177,7 @@ const UserDashboardPage: NextPage = () => {
                     />
                     <div>
                       <p className="font-semibold">{listing.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        ${listing.price}/month
-                      </p>
+                      <p className="text-sm text-muted-foreground">${listing.price}/month</p>
                     </div>
                   </div>
                 ))}
@@ -237,41 +189,12 @@ const UserDashboardPage: NextPage = () => {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>My Tenants</CardTitle>
-                <CardDescription>The places you&apos;ve saved.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {savedListings.map((listing) => (
-                  <div key={listing.id} className="flex items-center gap-4">
-                    <Image
-                      src={listing.imageUrl}
-                      alt={listing.title}
-                      width={80}
-                      height={80}
-                      className="rounded-md object-cover"
-                    />
-                    <div>
-                      <p className="font-semibold">{listing.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        ${listing.price}/month
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                <Link href="/user/application">
-                  <Button variant="outline" className="w-full">
-                    View All Saved
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
+            {/* The "My Tenants" card is removed from the student dashboard as it's owner-specific */}
           </div>
         </div>
       </main>
     </div>
-  );
-};
+  )
+}
 
-export default UserDashboardPage;
+export default UserDashboardPage
