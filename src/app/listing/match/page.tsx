@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Menu, Search, Send, ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Navigation from "@/components/ui/nav";
 import {
   Dialog,
   DialogContent,
@@ -122,6 +124,7 @@ const mockListings: HousingListing[] = [
 // --- END MOCK DATA ---
 
 export default function ListingMatchPage() {
+  const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [lastSavedListing, setLastSavedListing] =
@@ -150,27 +153,20 @@ export default function ListingMatchPage() {
 
   return (
     <>
-
-      
       <div className="bg-muted/40 text-foreground flex flex-col h-screen overflow-hidden">
+        <Navigation />
 
-        {/* Header */}
-        {/* <header className="bg-background/80 backdrop-blur-sm border-b"> */}
-         <div className="fixed top-4 left-0 w-full flex justify-left px-6">
-            <Link href="/housing/id">
-              <Button variant="ghost">&lt;- Back</Button>
-            </Link>
-          </div>
-
-        {/* </header> */}
-        
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col items-center justify-center p-4">
+        <main className="flex-1 flex flex-col items-center justify-center p-4 px-6">
           <div className="w-full max-w-sm">
+            <Button variant="ghost" size="sm" className="mb-4 -ml-2" onClick={() => router.back()}>
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
             {currentListing ? (
               <>
                 {/* Listing Card */}
-                <Card className="w-full h-[600px] overflow-hidden shadow-lg flex flex-col">
+                <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-2/5">
                     <img
                       src={currentListing.imageUrl}
@@ -178,36 +174,36 @@ export default function ListingMatchPage() {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <CardContent className="p-4 flex-1 flex flex-col justify-between bg-card">
+                  <CardContent className="p-3 flex-1 flex flex-col justify-between bg-card">
                     <div>
-                      <h2 className="text-2xl font-bold">
+                      <h2 className="text-xl font-bold">
                         {currentListing.title}
                       </h2>
-                      <p className="text-muted-foreground text-sm flex items-center mt-1">
-                        <MapPin className="h-4 w-4 mr-1" />{" "}
+                      <p className="text-muted-foreground text-xs flex items-center mt-1">
+                        <MapPin className="h-3 w-3 mr-1" />{" "}
                         {currentListing.address}
                       </p>
-                      <p className="text-2xl font-semibold text-primary mt-3">
+                      <p className="text-xl font-semibold text-primary mt-2">
                         ${currentListing.price}{" "}
-                        <span className="text-base font-normal text-muted-foreground">
+                        <span className="text-sm font-normal text-muted-foreground">
                           / month
                         </span>
                       </p>
-                      <div className="flex items-center space-x-4 text-sm mt-2 text-foreground/80">
-                        <span className="flex items-center gap-2">
-                          <BedDouble /> {currentListing.bedrooms} beds
+                      <div className="flex items-center space-x-3 text-xs mt-1 text-foreground/80">
+                        <span className="flex items-center gap-1">
+                          <BedDouble className="h-3 w-3" /> {currentListing.bedrooms} beds
                         </span>
-                        <span className="flex items-center gap-2">
-                          <Bath /> {currentListing.bathrooms} baths
+                        <span className="flex items-center gap-1">
+                          <Bath className="h-3 w-3" /> {currentListing.bathrooms} baths
                         </span>
                       </div>
                     </div>
 
                     {currentListing.currentRoommates.length > 0 && (
                       <>
-                        <Separator className="my-3" />
+                        <Separator className="my-2" />
                         <div>
-                          <h3 className="text-sm font-semibold text-foreground mb-2">
+                          <h3 className="text-xs font-semibold text-foreground mb-1">
                             You&apos;ll be living with
                           </h3>
                           <div className="flex items-center space-x-2">
@@ -217,12 +213,13 @@ export default function ListingMatchPage() {
                                   <Tooltip key={roommate.id}>
                                     <TooltipTrigger asChild>
                                       <Avatar
-                                        className="cursor-pointer"
+                                        className="cursor-pointer h-10 w-10"
                                         onClick={() => viewProfile(roommate)}
                                       >
                                         <AvatarImage
                                           src={roommate.avatarUrl}
                                           alt={roommate.name}
+                                          className="object-cover"
                                         />
                                         <AvatarFallback>
                                           {roommate.name.charAt(0)}
@@ -240,10 +237,10 @@ export default function ListingMatchPage() {
                         </div>
                       </>
                     )}
-                    
-                    <div className="flex flex-wrap gap-2 mt-4">
+
+                    <div className="flex flex-wrap gap-1.5 mt-2">
                       {currentListing.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary">
+                        <Badge key={tag} variant="secondary" className="text-xs px-2 py-0.5">
                           {tag}
                         </Badge>
                       ))}
@@ -340,6 +337,7 @@ export default function ListingMatchPage() {
                     <AvatarImage
                       src={selectedProfile.avatarUrl}
                       alt={selectedProfile.name}
+                      className="object-cover"
                     />
                     <AvatarFallback>
                       {selectedProfile.name.slice(0, 2)}

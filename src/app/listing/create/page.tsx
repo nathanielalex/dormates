@@ -25,6 +25,9 @@ import { Calendar as CalendarIcon, Check, ArrowLeft } from "lucide-react";
 import { Fragment } from "react/jsx-runtime";
 import { useState } from "react";
 import Link from "next/link";
+import { Nav } from "react-day-picker";
+import Navigation from "@/components/ui/nav";
+import { useRouter } from "next/navigation";
 
 // --- FORM DATA STATE INTERFACE ---
 interface ListingFormData {
@@ -52,6 +55,8 @@ const allAmenities = [
 ];
 
 export default function CreateListingPage() {
+    const router = useRouter();
+
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<ListingFormData>({
     propertyAddress: "",
@@ -299,23 +304,18 @@ export default function CreateListingPage() {
         return null;
     }
   };
-
   return (
     <div className="bg-muted/40 min-h-screen">
       {/* Header */}
-      <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/">
-              <Button className="bg-primary hover:bg-primary/90">
-                Logout
-              </Button>
-            </Link>
-        </div>
-      </header>
+      <Navigation/>
 
       {/* Form Content */}
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-3xl mx-auto">
+          <Button variant="ghost" size="sm" className="mb-4" onClick={() => router.back()}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
           <StepIndicator />
           <Card>
             <CardHeader>

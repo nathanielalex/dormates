@@ -1,3 +1,5 @@
+"use client"
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,8 +13,10 @@ import {
   Star,
   Heart,
   Menu,
+  ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import MapView from "@/components/MapView";
 import Navigation from "@/components/ui/nav";
 // --- MOCK DATA FOR DETAIL PAGE ---
@@ -55,12 +59,19 @@ const housingDetail = {
 // --- END MOCK DATA ---
 
 export default function HousingDetailPage() {
+  const router = useRouter();
+
   return (
     <div className="bg-background text-foreground min-h-screen">
      <Navigation/>
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
+        <Button variant="ghost" size="sm" className="mb-4" onClick={() => router.back()}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </Button>
+
         {/* Title and Actions */}
         <div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
@@ -88,13 +99,21 @@ export default function HousingDetailPage() {
         </div>
 
         {/* Image Gallery */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 h-[450px]">
-          <div className="col-span-2 row-span-2 relative rounded-lg overflow-hidden">
-            <img src={housingDetail.images[0]} alt="Main listing image" />
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[400px]">
+            <img
+              src={housingDetail.images[0]}
+              alt="Main listing image"
+              className="w-full h-full object-cover"
+            />
           </div>
           {housingDetail.images.slice(1, 4).map((img, index) => (
-            <div key={index} className="relative rounded-lg overflow-hidden">
-              <img src={img} alt={`Listing image ${index + 2}`} />
+            <div key={index} className="relative rounded-xl overflow-hidden h-[196px]">
+              <img
+                src={img}
+                alt={`Listing image ${index + 2}`}
+                className="w-full h-full object-cover"
+              />
             </div>
           ))}
         </div>
@@ -126,6 +145,7 @@ export default function HousingDetailPage() {
                 <AvatarImage
                   src={housingDetail.host.avatarUrl}
                   alt={housingDetail.host.name}
+                  className="object-cover"
                 />
                 <AvatarFallback>
                   {housingDetail.host.name.charAt(0)}

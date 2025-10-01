@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Menu, Search, Send, ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
@@ -96,6 +97,7 @@ const activeChats: Chat[] = [
 // --- END MOCK DATA ---
 
 export default function MessagesPage() {
+  const router = useRouter();
   const [activeChatId, setActiveChatId] = useState<number | null>(
     activeChats[0].id
   );
@@ -128,6 +130,10 @@ export default function MessagesPage() {
   const ChatSidebar = () => (
     <aside className="h-full flex flex-col border-r">
       <div className="p-6 border-b">
+        <Button variant="ghost" size="sm" className="mb-3 -ml-2" onClick={() => router.back()}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </Button>
         <h2 className="text-2xl font-bold">Messages</h2>
         <div className="relative mt-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />

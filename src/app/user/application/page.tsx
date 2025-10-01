@@ -44,6 +44,7 @@ import {
   LogOut,
   User,
   LayoutGrid as LayoutGridIcon,
+  ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
 
@@ -270,8 +271,13 @@ const SavedListingsPage: NextPage = () => {
   return (
     <div className="bg-muted/40 min-h-screen">
       <Navigation/>
-
-      <main className="container mx-auto p-4 md:p-6 lg:p-8">
+      <main className="container mx-auto px-4 py-8">
+        <Link href="/user/dashboard">
+          <Button variant="ghost" size="sm" className="mb-4">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        </Link>
         <div className="space-y-2 mb-6">
           <h1 className="text-3xl font-bold">My Saved Listings</h1>
           <p className="text-muted-foreground">

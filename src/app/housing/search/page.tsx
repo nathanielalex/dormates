@@ -18,7 +18,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import MapView from "@/components/MapView";
 import Navigation from "@/components/ui/nav";
@@ -155,6 +155,12 @@ export default function SearchAndFilterPage() {
         onSearchChange={setSearchQuery}
       />
 
+         <Link href="/user/dashboard">
+          <Button variant="ghost" size="sm" className="mb-4 -ml-2">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back 
+          </Button>
+        </Link>
       {/* Main Content */}
       <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Sidebar (Filters & Listings) */}
