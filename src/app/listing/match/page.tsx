@@ -3,6 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Menu, Search, Send, ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
+import Link from "next/link";
 import {
   Dialog,
   DialogContent,
@@ -147,25 +150,20 @@ export default function ListingMatchPage() {
 
   return (
     <>
-      <div className="bg-muted/40 text-foreground flex flex-col h-screen overflow-hidden">
-        {/* Header */}
-        {/* <header className="bg-background/80 backdrop-blur-sm border-b">
-          <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-            <Link to="/" className="text-2xl font-bold text-primary">
-              Dormate
-            </Link>
-            <nav className="hidden items-center space-x-4 md:flex">
-              <Button variant="ghost">Log In</Button>
-              <Button className="bg-primary hover:bg-primary/90">
-                Sign Up
-              </Button>
-            </nav>
-            <Button variant="ghost" size="icon" className="md:hidden">
-              <Menu className="h-6 w-6" />
-            </Button>
-          </div>
-        </header> */}
 
+      
+      <div className="bg-muted/40 text-foreground flex flex-col h-screen overflow-hidden">
+
+        {/* Header */}
+        {/* <header className="bg-background/80 backdrop-blur-sm border-b"> */}
+         <div className="fixed top-4 left-0 w-full flex justify-left px-6">
+            <Link href="/housing/id">
+              <Button variant="ghost">&lt;- Back</Button>
+            </Link>
+          </div>
+
+        {/* </header> */}
+        
         {/* Main Content Area */}
         <main className="flex-1 flex flex-col items-center justify-center p-4">
           <div className="w-full max-w-sm">
@@ -242,7 +240,7 @@ export default function ListingMatchPage() {
                         </div>
                       </>
                     )}
-
+                    
                     <div className="flex flex-wrap gap-2 mt-4">
                       {currentListing.tags.map((tag) => (
                         <Badge key={tag} variant="secondary">
