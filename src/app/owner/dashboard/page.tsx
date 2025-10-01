@@ -7,7 +7,7 @@ export default function OwnerDashboardPage() {
   return (
     <div className="bg-background text-foreground flex flex-col h-screen">
       {/* Header */}
-      <header className="bg-background/80 backdrop-blur-sm border-b">
+      {/* <header className="bg-background/80 backdrop-blur-sm border-b">
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <nav className="hidden items-center space-x-4 md:flex">
             <Link href="/">
@@ -17,7 +17,7 @@ export default function OwnerDashboardPage() {
             </Link>
           </nav>
         </div>
-      </header>
+      </header> */}
 
       <main className="flex-1">
         <OwnerDashboard />
