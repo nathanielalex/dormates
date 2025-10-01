@@ -1,4 +1,3 @@
-// app/saved-listings/page.tsx
 "use client";
 
 import { NextPage } from "next";
@@ -46,6 +45,7 @@ import {
   User,
   LayoutGrid as LayoutGridIcon,
 } from "lucide-react";
+import Navigation from "@/components/ui/nav";
 
 // --- TYPE DEFINITION & MOCK DATA ---
 interface SavedListing {
@@ -77,7 +77,7 @@ const mockSavedListings: SavedListing[] = [
     price: 950,
     bedrooms: 3,
     bathrooms: 2,
-    imageUrl: "/placeholder-3.jpg",
+    imageUrl: "/placeholder-2.jpg",
     savedAt: new Date("2025-09-30"),
   },
   {
@@ -87,7 +87,7 @@ const mockSavedListings: SavedListing[] = [
     price: 1100,
     bedrooms: 2,
     bathrooms: 1,
-    imageUrl: "/placeholder-1.jpg",
+    imageUrl: "/placeholder-3.jpg",
     savedAt: new Date("2025-09-25"),
   },
   {
@@ -97,7 +97,7 @@ const mockSavedListings: SavedListing[] = [
     price: 850,
     bedrooms: 1,
     bathrooms: 1,
-    imageUrl: "/placeholder-2.jpg",
+    imageUrl: "/placeholder-4.jpg",
     savedAt: new Date("2025-10-01"),
   },
   {
@@ -107,7 +107,7 @@ const mockSavedListings: SavedListing[] = [
     price: 1350,
     bedrooms: 2,
     bathrooms: 1,
-    imageUrl: "/placeholder-2.jpg",
+    imageUrl: "/placeholder-5.jpg",
     savedAt: new Date("2025-09-29"),
   },
 ];
@@ -116,7 +116,6 @@ const user = {
   name: "Nathaniel",
   avatarUrl: "/placeholder-my-avatar.jpg",
 };
-// --- END MOCK DATA ---
 
 const SavedListingsPage: NextPage = () => {
   const [listings, setListings] = useState(mockSavedListings);
@@ -152,92 +151,125 @@ const SavedListingsPage: NextPage = () => {
   const ListingCard = ({ listing }: { listing: SavedListing }) => (
     <Card
       className={`overflow-hidden transition-all hover:shadow-lg ${
-        layout === "list" ? "flex" : ""
+        layout === "list" ? "flex" : "flex flex-col h-full"
       }`}
     >
-      <div
-        className={`relative ${
-          layout === "list" ? "w-1/3 flex-shrink-0" : "h-48"
-        }`}
-      >
-        <Image
-          src={listing.imageUrl}
-          alt={listing.title}
-          layout="fill"
-          objectFit="cover"
-        />
-      </div>
-      <div className="flex flex-col flex-1">
-        <CardHeader>
-          <CardTitle>{listing.title}</CardTitle>
-          <CardDescription>{listing.address}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex-1">
-          <p className="text-xl font-semibold text-primary">
-            ${listing.price}{" "}
-            <span className="text-sm font-normal text-muted-foreground">
-              / person
-            </span>
-          </p>
-          <div className="flex items-center space-x-4 text-sm mt-2 text-foreground/80">
-            <span className="flex items-center gap-2">
-              <BedDouble /> {listing.bedrooms} beds
-            </span>
-            <span className="flex items-center gap-2">
-              <Bath /> {listing.bathrooms} baths
-            </span>
+      {layout === "grid" ? (
+        <>
+          <div className="relative h-48 overflow-hidden">
+            <Image
+              src={listing.imageUrl}
+              alt={listing.title}
+              fill
+              className="object-cover"
+            />
           </div>
-        </CardContent>
-        <CardFooter className="flex justify-between gap-2">
-          <Link href={`/housing/${listing.id}`} className="w-full block">
-            <Button className="flex- w-full">View Details</Button>
-          </Link>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => removeListing(listing.id)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </CardFooter>
-      </div>
+          <div className="flex flex-col flex-1 p-4">
+            <div className="space-y-1 mb-3">
+              <h3 className="font-semibold text-lg leading-tight line-clamp-1">
+                {listing.title}
+              </h3>
+              <p className="text-sm text-muted-foreground line-clamp-1">
+                {listing.address}
+              </p>
+            </div>
+            <div className="">
+              <p className="text-2xl font-bold text-primary">
+                ${listing.price}
+                <span className="text-sm font-normal text-muted-foreground ml-1">
+                  / month
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+              <span className="flex items-center gap-1.5">
+                <BedDouble className="h-4 w-4" />
+                <span>{listing.bedrooms} beds</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Bath className="h-4 w-4" />
+                <span>{listing.bathrooms} baths</span>
+              </span>
+            </div>
+            <div className="flex gap-2 mt-auto pt-2 border-t">
+              <Link href={`/housing/${listing.id}`} className="flex-1">
+                <Button className="w-full" size="sm">
+                  View Details
+                </Button>
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                className="px-3"
+                onClick={() => removeListing(listing.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          {/* List Layout */}
+          <div className="relative w-1/3 flex-shrink-0">
+            <Image
+              src={listing.imageUrl}
+              alt={listing.title}
+              fill
+              className="object-cover"
+            />
+          </div>
+          <div className="flex flex-col flex-1 p-4">
+            <div className="space-y-1 mb-3">
+              <h3 className="font-semibold text-lg leading-tight">
+                {listing.title}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {listing.address}
+              </p>
+            </div>
+            <div className="mb-3">
+              <p className="text-2xl font-bold text-primary">
+                ${listing.price}
+                <span className="text-sm font-normal text-muted-foreground ml-1">
+                  / month
+                </span>
+              </p>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+              <span className="flex items-center gap-1.5">
+                <BedDouble className="h-4 w-4" />
+                <span>{listing.bedrooms} beds</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Bath className="h-4 w-4" />
+                <span>{listing.bathrooms} baths</span>
+              </span>
+            </div>
+            <div className="flex gap-2 mt-auto">
+              <Link href={`/housing/${listing.id}`} className="flex-1">
+                <Button className="w-full" size="sm">
+                  View Details
+                </Button>
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                className="px-3"
+                onClick={() => removeListing(listing.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
     </Card>
   );
 
   return (
     <div className="bg-muted/40 min-h-screen">
-      <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/dashboard" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Avatar className="cursor-pointer h-9 w-9">
-                <AvatarImage src={user.avatarUrl} />
-                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <LayoutGridIcon className="mr-2 h-4 w-4" /> Dashboard
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <User className="mr-2 h-4 w-4" /> Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" /> Settings
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-500">
-                <LogOut className="mr-2 h-4 w-4" /> Log Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+      <Navigation/>
 
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
         <div className="space-y-2 mb-6">

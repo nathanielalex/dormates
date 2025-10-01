@@ -41,6 +41,7 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { useState } from "react";
+import Navigation from "@/components/ui/nav";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface Member {
@@ -101,38 +102,7 @@ const MyGroupsPage: NextPage = () => {
 
   return (
     <div className="bg-muted/40 min-h-screen">
-      <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/dashboard" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Avatar className="cursor-pointer h-9 w-9">
-                <AvatarImage src={user.avatarUrl} />
-                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <LayoutGrid className="mr-2 h-4 w-4" /> Dashboard
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <UserIcon className="mr-2 h-4 w-4" /> Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" /> Settings
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-500">
-                <LogOut className="mr-2 h-4 w-4" /> Log Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+      <Navigation />
 
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-start mb-6">

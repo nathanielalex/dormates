@@ -7,6 +7,7 @@ import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import React from "react";
 import { useAuth } from "@/context/AuthContext";
+import Navigation from "@/components/ui/nav";
 
 export default function HomePage() {
   const auth = useAuth();
