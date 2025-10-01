@@ -32,6 +32,7 @@ import {
   LogOut,
   User,
   LayoutGrid,
+  UserIcon,
 } from "lucide-react";
 
 // --- MOCK DATA ---
@@ -145,7 +146,7 @@ const UserDashboardPage: NextPage = () => {
                   </Button>
                 </Link>
                 <Button size="lg" variant="secondary" className="h-16 text-lg">
-                  <Users className="mr-2 h-6 w-6" /> Find a Roommate
+                  <UserIcon className="mr-2 h-6 w-6" /> Update Profile
                 </Button>
               </CardContent>
             </Card>
@@ -219,7 +220,7 @@ const UserDashboardPage: NextPage = () => {
           {/* Right Column */}
           <div className="lg:col-span-1 space-y-6">
             {/* Profile Completion Card */}
-            <Card>
+            {/* <Card>
               <CardHeader>
                 <CardTitle>Complete Your Profile</CardTitle>
                 <CardDescription>
@@ -238,12 +239,43 @@ const UserDashboardPage: NextPage = () => {
                 <Progress value={user.profileCompletion} />
                 <Button className="w-full mt-4">Continue Profile</Button>
               </CardContent>
-            </Card>
+            </Card> */}
 
             {/* Saved Listings Card */}
             <Card>
               <CardHeader>
                 <CardTitle>Saved Listings</CardTitle>
+                <CardDescription>The places you&apos;ve saved.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {savedListings.map((listing) => (
+                  <div key={listing.id} className="flex items-center gap-4">
+                    <Image
+                      src={listing.imageUrl}
+                      alt={listing.title}
+                      width={80}
+                      height={80}
+                      className="rounded-md object-cover"
+                    />
+                    <div>
+                      <p className="font-semibold">{listing.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        ${listing.price}/month
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                <Link href="/user/application">
+                  <Button variant="outline" className="w-full">
+                    View All Saved
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>My Tenants</CardTitle>
                 <CardDescription>The places you&apos;ve saved.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">

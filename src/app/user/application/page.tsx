@@ -189,7 +189,9 @@ const SavedListingsPage: NextPage = () => {
           </div>
         </CardContent>
         <CardFooter className="flex justify-between gap-2">
-          <Button className="flex-1">View Details</Button>
+          <Link href={`/housing/${listing.id}`} className="w-full block">
+            <Button className="flex- w-full">View Details</Button>
+          </Link>
           <Button
             variant="outline"
             size="icon"
