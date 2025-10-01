@@ -27,7 +27,7 @@ export function OwnerAuthIllustration({
       {/* Visual Panel */}
       <div className="hidden lg:block relative bg-muted overflow-hidden">
         <Image
-          src={"/placeholder.svg?height=1440&width=1080&query=minimal%20architecture%20housing"}
+          src={"/house1.jpg"}
           alt="Minimal architecture housing visual"
           fill
           sizes="100vw"

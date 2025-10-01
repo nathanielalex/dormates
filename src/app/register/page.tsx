@@ -66,8 +66,6 @@ export default function RegisterPage() {
 
   return (
     <div className="w-full min-h-screen lg:grid lg:grid-cols-2 relative">
-    
-
       {/* Right Panel: Visual with house2.jpg */}
       <div className="hidden lg:block relative bg-muted overflow-hidden">
         <Image
@@ -86,25 +84,29 @@ export default function RegisterPage() {
 
         {/* Content */}
         <div className="absolute inset-0 flex flex-col justify-between p-12 text-white">
-          <Link href="/" className="flex items-center gap-2 text-white/90 hover:text-white transition-colors group">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-white/90 hover:text-white transition-colors group"
+          >
             <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
             <span className="text-sm font-medium">Back to Home</span>
           </Link>
 
           <div className="space-y-6">
             <h1 className="text-5xl font-bold leading-tight">
-              Start Your Journey<br />
+              Start Your Journey
+              <br />
               <span className="text-secondary">Find Your Home</span>
             </h1>
             <p className="text-lg text-white/90 max-w-md leading-relaxed">
-              Create an account and discover safe, affordable housing with compatible roommates near your campus.
+              Create an account and discover safe, affordable housing with
+              compatible roommates near your campus.
             </p>
           </div>
         </div>
       </div>
 
-
-        {/* Left Panel: Form */}
+      {/* Left Panel: Form */}
       <div className="flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-muted/10 to-background relative overflow-hidden">
         {/* Background decoration */}
         <div className="absolute top-20 right-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
@@ -130,7 +132,9 @@ export default function RegisterPage() {
           <div className="space-y-5">
             {/* Header */}
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight">Create Account</h1>
+              <h1 className="text-2xl font-bold tracking-tight">
+                Create Account
+              </h1>
               <p className="text-xs text-muted-foreground">
                 Join thousands of students finding their perfect home
               </p>
@@ -189,7 +193,10 @@ export default function RegisterPage() {
 
               {/* Confirm Password Field */}
               <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword" className="text-xs font-medium">
+                <Label
+                  htmlFor="confirmPassword"
+                  className="text-xs font-medium"
+                >
                   Confirm Password
                 </Label>
                 <div className="relative">
@@ -220,7 +227,9 @@ export default function RegisterPage() {
               {/* Error Message */}
               {error && (
                 <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5">
-                  <p className="text-destructive text-xs font-medium">{error}</p>
+                  <p className="text-destructive text-xs font-medium">
+                    {error}
+                  </p>
                 </div>
               )}
 
@@ -296,8 +305,20 @@ export default function RegisterPage() {
 
             <div className="text-center text-xs text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/login" className="text-primary font-semibold hover:underline">
+              <Link
+                href="/login"
+                className="text-primary font-semibold hover:underline"
+              >
                 Sign in
+              </Link>
+            </div>
+            <div className="mt-6 pt-5 border-t text-center text-xs text-muted-foreground">
+              Are you a property owner?{" "}
+              <Link
+                href="/owner/register"
+                className="font-semibold text-primary hover:underline"
+              >
+                Register as owner now
               </Link>
             </div>
           </div>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import MapView from "@/components/MapView";
+import Navigation from "@/components/ui/nav";
 // --- MOCK DATA FOR DETAIL PAGE ---
 // In a real app, you would fetch this based on the [id] param
 const housingDetail = {
@@ -56,21 +57,7 @@ const housingDetail = {
 export default function HousingDetailPage() {
   return (
     <div className="bg-background text-foreground min-h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-          <nav className="hidden items-center space-x-4 md:flex">
-            <Button variant="ghost">Log In</Button>
-            <Button className="bg-primary hover:bg-primary/90">Sign Up</Button>
-          </nav>
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="h-6 w-6" />
-          </Button>
-        </div>
-      </header>
+     <Navigation/>
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">

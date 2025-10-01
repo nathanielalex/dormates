@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Menu, Search, Send, ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Navigation from "@/components/ui/nav";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface Match {
@@ -265,25 +266,7 @@ export default function MessagesPage() {
   return (
     <div className="bg-background text-foreground flex flex-col h-screen">
       {/* Header */}
-      <header className="bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-
-          <nav className="hidden items-center space-x-4 md:flex">
-            <Link href="/">
-              <Button className="bg-primary hover:bg-primary/90">
-                Logout
-              </Button>
-            </Link>
-          </nav>
-
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="h-6 w-6" />
-          </Button>
-        </div>
-      </header>
+     <Navigation/>
       
       {/* Main Content */}
       <main className="flex-1 flex overflow-hidden">

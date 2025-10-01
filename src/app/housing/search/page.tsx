@@ -18,10 +18,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { SlidersHorizontal, Search, Menu } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
-import Link from "next/link";
 import MapView from "@/components/MapView";
+import Navigation from "@/components/ui/nav";
+import Link from "next/link";
 
 // Define the type for a listing
 export interface DormListing {
@@ -86,6 +87,7 @@ const mockListings: DormListing[] = [
 
 export default function SearchAndFilterPage() {
   const [hoveredListingId, setHoveredListingId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const Filters = () => (
     <div className="space-y-6">
@@ -146,28 +148,12 @@ export default function SearchAndFilterPage() {
 
   return (
     <div className="bg-background text-foreground flex flex-col h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-          <div className="hidden md:flex flex-1 max-w-lg items-center relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input
-              placeholder="Search by University or City..."
-              className="pl-10"
-            />
-          </div>
-          <nav className="hidden items-center space-x-4 md:flex">
-            <Button variant="ghost">Log In</Button>
-            <Button className="bg-primary hover:bg-primary/90">Sign Up</Button>
-          </nav>
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="h-6 w-6" />
-          </Button>
-        </div>
-      </header>
+      {/* Header with Search Bar */}
+      <Navigation
+        showSearch={true}
+        searchPlaceholder="Search by University or City..."
+        onSearchChange={setSearchQuery}
+      />
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
@@ -238,7 +224,6 @@ export default function SearchAndFilterPage() {
           </div>
         </aside>
 
-        {/* Map View */}
         <section className="flex-1 h-full hidden lg:block">
           <MapView
             listings={mockListings}
