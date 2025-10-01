@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Menu, Search, Send, ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Navigation from "@/components/ui/nav";
 import {
   Dialog,
   DialogContent,
@@ -44,7 +46,7 @@ const mockProfiles: RoommateProfile[] = [
     name: "Jessica",
     age: 21,
     university: "UCLA",
-    images: ["/placeholder-avatar-3.jpg"],
+    images: ["/jessica.jpg"],
     bio: "Pre-med student, so I study a lot! I like to keep my space tidy and am looking for the same.",
     tags: ["Studious", "Clean", "Non-Smoker"],
   },
@@ -53,7 +55,7 @@ const mockProfiles: RoommateProfile[] = [
     name: "David",
     age: 19,
     university: "LMU",
-    images: ["/placeholder-avatar-4.jpg"],
+    images: ["/david.jpg"],
     bio: "Art student who loves to paint and listen to music. Pretty laid back and easygoing.",
     tags: ["Creative", "Music Lover", "Social"],
   },
@@ -62,7 +64,7 @@ const mockProfiles: RoommateProfile[] = [
     name: "Emily",
     age: 20,
     university: "USC",
-    images: ["/placeholder-avatar-5.jpg"],
+    images: ["/emily.jpg"],
     bio: "Business major, love trying new restaurants and staying active. Hope to find a roommate who is also a friend!",
     tags: ["Foodie", "Active", "Clean"],
   },
@@ -74,6 +76,7 @@ export default function ButtonMatchPage() {
   const [isMatch, setIsMatch] = useState(false);
   const [lastMatchedProfile, setLastMatchedProfile] =
     useState<RoommateProfile | null>(null);
+  const router = useRouter();
 
   const currentProfile = mockProfiles[currentIndex];
 
@@ -94,35 +97,19 @@ export default function ButtonMatchPage() {
 
   return (
     <div className="bg-muted/40 text-foreground flex flex-col h-screen overflow-hidden">
-      {/* Header */}
-      {/* <header className="bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-          <Link to="/" className="text-2xl font-bold text-primary">
-            Dormate
-          </Link>
-          <nav className="hidden items-center space-x-4 md:flex">
-            <Button variant="ghost">Log In</Button>
-            <Button className="bg-primary hover:bg-primary/90">Sign Up</Button>
-          </nav>
-          <Button variant="ghost" size="icon" className="md:hidden">
-            <Menu className="h-6 w-6" />
-          </Button>
-        </div>
-      </header> */}
-
-        <div className="fixed top-4 left-0 w-full flex justify-left px-6">
-            <Link href="/housing/id">
-              <Button variant="ghost">&lt;- Back</Button>
-            </Link>
-          </div>
+      <Navigation />
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4">
+      <main className="flex-1 flex flex-col items-center overflow-y-auto px-6 py-4 pb-8">
         <div className="w-full max-w-sm">
+          <Button variant="ghost" size="sm" className="mb-4" onClick={() => router.back()}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
           {currentProfile ? (
             <>
               {/* Profile Card */}
-              <Card className="w-full h-[550px] overflow-hidden shadow-lg flex flex-col">
+              <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                 <div className="relative h-3/5">
                   <img
                     src={currentProfile.images[0]}
@@ -131,21 +118,21 @@ export default function ButtonMatchPage() {
                   />
                 </div>
 
-                <CardContent className="p-4 flex-1 flex flex-col justify-between">
+                <CardContent className="p-3 flex-1 flex flex-col justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold">
+                    <h2 className="text-xl font-bold">
                       {currentProfile.name}, {currentProfile.age}
                     </h2>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground text-xs">
                       {currentProfile.university}
                     </p>
-                    <p className="mt-2 text-foreground/80 text-base">
+                    <p className="mt-2 text-foreground/80 text-sm">
                       {currentProfile.bio}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 mt-4">
+                  <div className="flex flex-wrap gap-1.5 mt-3">
                     {currentProfile.tags.map((tag) => (
-                      <Badge key={tag} variant="secondary">
+                      <Badge key={tag} variant="secondary" className="text-xs px-2 py-0.5">
                         {tag}
                       </Badge>
                     ))}
@@ -207,11 +194,11 @@ export default function ButtonMatchPage() {
           </DialogHeader>
           <div className="flex items-center justify-center space-x-4 my-6">
             <Avatar className="h-24 w-24 border-4 border-white">
-              <AvatarImage src="/placeholder-my-avatar.jpg" />
+              <AvatarImage src="/placeholder-my-avatar.jpg" className="object-cover" />
               <AvatarFallback>ME</AvatarFallback>
             </Avatar>
             <Avatar className="h-24 w-24 border-4 border-white">
-              <AvatarImage src={lastMatchedProfile?.images[0]} />
+              <AvatarImage src={lastMatchedProfile?.images[0]} className="object-cover" />
               <AvatarFallback>
                 {lastMatchedProfile?.name.slice(0, 2)}
               </AvatarFallback>

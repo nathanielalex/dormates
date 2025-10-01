@@ -39,8 +39,10 @@ import {
   User as UserIcon,
   LayoutGrid,
   MoreHorizontal,
+  ArrowLeft,
 } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
@@ -98,13 +100,21 @@ const user = {
 // --- END MOCK DATA ---
 
 const MyGroupsPage: NextPage = () => {
+  const router = useRouter();
   const [groups, setGroups] = useState(mockGroups);
 
   return (
     <div className="bg-muted/40 min-h-screen">
       <Navigation />
 
-      <main className="container mx-auto p-4 md:p-6 lg:p-8">
+      <main className="container mx-auto px-4 py-8">
+        <Link href="/user/dashboard">
+          <Button variant="ghost" size="sm" className="mb-4">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        </Link>
+
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-start mb-6">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold">My Roommate Groups</h1>
@@ -113,9 +123,12 @@ const MyGroupsPage: NextPage = () => {
               roommates.
             </p>
           </div>
-          <Button>
+          <Link href="/listing/roommate">
+            <Button>
             <PlusCircle className="mr-2 h-4 w-4" /> Create a New Group
           </Button>
+          </Link>
+
         </div>
 
         {groups.length > 0 ? (
