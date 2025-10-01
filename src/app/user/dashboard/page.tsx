@@ -17,28 +17,40 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Progress } from "@/components/ui/progress"
 import { Search, UserIcon } from "lucide-react"
 import Navigation from "@/components/ui/nav"
+import { Input } from "@/components/ui/input"
 
 // --- MOCK DATA (for other sections) ---
 const recentMatches = [
-  { id: 1, name: "Emily", avatarUrl: "/placeholder-avatar-5.jpg" },
-  { id: 2, name: "David", avatarUrl: "/placeholder-avatar-4.jpg" },
+  { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
+  { id: 2, name: "David", avatarUrl: "/david.jpg" },
+  { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" }
 ]
 
 const savedListings = [
   { id: 1, title: "Modern Downtown Loft", price: 1200, imageUrl: "/placeholder-1.jpg" },
 ]
 
+interface NavigationProps {
+  showSearch?: boolean
+  searchPlaceholder?: string
+  onSearchChange?: (value: string) => void
+}
+
 const recentMessages = [
   {
     id: 101,
     name: "Emily",
     text: "For sure! Are you free sometime this week?",
-    avatarUrl: "/placeholder-avatar-5.jpg",
+    avatarUrl: "/emily.jpg",
   },
 ]
 // --- END MOCK DATA ---
 
-const UserDashboardPage: NextPage = () => {
+const UserDashboardPage: NextPage = ({
+  showSearch = false,
+  searchPlaceholder = "Search Housing...",
+  onSearchChange,
+}: NavigationProps) => {
   const { user, loading } = useAuth()
   const router = useRouter()
 
@@ -75,7 +87,6 @@ const UserDashboardPage: NextPage = () => {
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
         <div className="space-y-4 mb-8">
           <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
-          <p className="text-muted-foreground">Here&apos;s what&apos;s new for you at Dormate.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
@@ -85,18 +96,15 @@ const UserDashboardPage: NextPage = () => {
               <CardHeader>
                 <CardTitle>Get Started</CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Link href="/housing/search" className="block w-full">
-                  <Button size="lg" className="h-16 text-lg w-full">
-                    <Search className="mr-2 h-6 w-6" /> Find a Place
-                  </Button>
-                </Link>
-                {/* Link to a profile update page */}
-                <Link href="/profile/edit" className="block w-full">
-                    <Button size="lg" variant="secondary" className="h-16 text-lg w-full">
-                        <UserIcon className="mr-2 h-6 w-6" /> Update Profile
-                    </Button>
-                </Link>
+              <CardContent>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    placeholder={searchPlaceholder}
+                    className="pl-10"
+                    onChange={(e) => onSearchChange?.(e.target.value)}
+                  />
+                </div>
               </CardContent>
             </Card>
 
@@ -115,7 +123,7 @@ const UserDashboardPage: NextPage = () => {
                   {recentMessages.map((msg) => (
                     <div key={msg.id} className="flex items-center gap-4">
                       <Avatar>
-                        <AvatarImage src={msg.avatarUrl} />
+                        <AvatarImage src={msg.avatarUrl} className="object-cover" />
                         <AvatarFallback>{msg.name.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
@@ -148,7 +156,7 @@ const UserDashboardPage: NextPage = () => {
                     className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
                   >
                     <Avatar className="h-16 w-16">
-                      <AvatarImage src={match.avatarUrl} />
+                      <AvatarImage src={match.avatarUrl} className="object-cover" />
                       <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <p className="text-sm font-medium">{match.name}</p>
@@ -158,7 +166,6 @@ const UserDashboardPage: NextPage = () => {
             </Card>
           </div>
 
-          {/* Right Column (Student Specific) */}
           <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader>
