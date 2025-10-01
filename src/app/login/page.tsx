@@ -66,18 +66,23 @@ export default function LoginPage() {
         <div className="absolute bottom-20 left-10 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
 
         <div className="absolute inset-0 flex flex-col justify-between p-12 text-white">
-          <Link href="/" className="flex items-center gap-2 text-white/90 hover:text-white transition-colors group">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-white/90 hover:text-white transition-colors group"
+          >
             <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
             <span className="text-sm font-medium">Back to Home</span>
           </Link>
 
           <div className="space-y-6">
             <h1 className="text-5xl font-bold leading-tight">
-              Find Your Perfect<br />
+              Find Your Perfect
+              <br />
               <span className="text-secondary">College Home</span>
             </h1>
             <p className="text-lg text-white/90 max-w-md leading-relaxed">
-              Join thousands of students finding safe, affordable housing and compatible roommates near campus.
+              Join thousands of students finding safe, affordable housing and
+              compatible roommates near campus.
             </p>
 
             {/* Stats
@@ -125,7 +130,9 @@ export default function LoginPage() {
           <div className="space-y-5">
             {/* Header */}
             <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight">Welcome Back</h1>
+              <h1 className="text-2xl font-bold tracking-tight">
+                Welcome Back
+              </h1>
               <p className="text-xs text-muted-foreground">
                 Enter your credentials to access your account
               </p>
@@ -193,7 +200,9 @@ export default function LoginPage() {
               {/* Error Message */}
               {error && (
                 <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5">
-                  <p className="text-destructive text-xs font-medium">{error}</p>
+                  <p className="text-destructive text-xs font-medium">
+                    {error}
+                  </p>
                 </div>
               )}
 
@@ -258,8 +267,20 @@ export default function LoginPage() {
             {/* Sign Up Link */}
             <div className="text-center text-xs text-muted-foreground">
               Don&apos;t have an account?{" "}
-              <Link href="/register" className="text-primary font-semibold hover:underline">
+              <Link
+                href="/register"
+                className="text-primary font-semibold hover:underline"
+              >
                 Sign up for free
+              </Link>
+            </div>
+            <div className="mt-6 pt-5 border-t text-center text-xs text-muted-foreground">
+              Are you a property owner?{" "}
+              <Link
+                href="/owner/login"
+                className="font-semibold text-primary hover:underline"
+              >
+                Login to your dashboard
               </Link>
             </div>
           </div>
