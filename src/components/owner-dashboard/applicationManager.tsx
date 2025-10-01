@@ -3,6 +3,156 @@ import { useState } from 'react';
 import { Search, Filter, User, Users, Mail, Phone, Calendar } from 'lucide-react';
 import { Application, RentalListing } from '@/types';
 
+
+
+const dummyListings: RentalListing[] = [
+  {
+    id: "listing1",
+    title: "Modern 2-Bedroom Apt near Campus",
+    description:
+      "A beautifully furnished 2-bedroom, 2-bathroom apartment just a 5-minute walk from the university. Features an open-concept living area, modern kitchen, and in-unit laundry.",
+    address: "123 University Ave",
+    city: "South Tangerang",
+    state: "Banten",
+    zipCode: "15310",
+    price: 950,
+    bedrooms: 2,
+    bathrooms: 2,
+    squareFootage: 900,
+    availableFrom: "2025-08-01T00:00:00.000Z",
+    isActive: true,
+    images: ["/house1.jpg", "/house2.jpg"],
+    amenities: ["WiFi", "AC", "In-Unit Laundry", "Parking", "Gym Access"],
+    createdAt: "2025-06-10T10:00:00.000Z",
+    updatedAt: "2025-06-15T11:30:00.000Z",
+  },
+  {
+    id: "listing2",
+    title: "Cozy Studio for One Student",
+    description:
+      "Perfect for a single student who values privacy and quiet. This studio is fully equipped with a kitchenette, a modern bathroom, and a comfortable study area. All utilities included.",
+    address: "456 College Rd",
+    city: "South Tangerang",
+    state: "Banten",
+    zipCode: "15312",
+    price: 550,
+    bedrooms: 1,
+    bathrooms: 1,
+    squareFootage: 450,
+    availableFrom: "2025-09-01T00:00:00.000Z",
+    isActive: true,
+    images: ["/house3.jpg"],
+    amenities: ["WiFi", "AC", "All Utilities Included", "Kitchenette"],
+    createdAt: "2025-06-20T14:00:00.000Z",
+    updatedAt: "2025-06-20T14:00:00.000Z",
+  },
+  {
+    id: "listing3",
+    title: "Spacious 4-Bedroom House",
+    description:
+      "Ideal for a group of friends. This house has four large bedrooms, a shared living room, a full kitchen, and a backyard. Located in a safe, student-friendly neighborhood.",
+    address: "789 Knowledge Ln",
+    city: "South Tangerang",
+    state: "Banten",
+    zipCode: "15311",
+    price: 2200,
+    bedrooms: 4,
+    bathrooms: 3,
+    squareFootage: 2100,
+    availableFrom: "2025-07-20T00:00:00.000Z",
+    isActive: false, // Example of an inactive listing
+    images: ["/house4.jpg", "/house5.jpg", "/house6.jpg"],
+    amenities: [
+      "WiFi",
+      "AC",
+      "Full Kitchen",
+      "Backyard",
+      "Parking",
+      "Dishwasher",
+    ],
+    createdAt: "2025-07-01T09:00:00.000Z",
+    updatedAt: "2025-07-05T18:00:00.000Z",
+  },
+];
+
+const dummyApplications: Application[] = [
+  {
+    id: "app1",
+    listingId: "listing3",
+    applicantName: "The Study Group",
+    applicantEmail: "sarah.c@university.edu",
+    applicantPhone: "+62 (812) 1234-5678",
+    status: "pending",
+    applicantType: "group",
+    moveInDate: "2025-08-01T00:00:00.000Z",
+    leaseDuration: 12, // New field
+    appliedAt: "2025-07-15T10:30:00.000Z",
+    message:
+      "We are a group of four responsible Computer Science students looking for a place for the next academic year. We are quiet, clean, and dedicated to our studies.",
+    groupMembers: [
+      "Sarah Connor",
+      "John Kim",
+      "Emily Rodriguez",
+      "Michael Chen",
+    ],
+  },
+  {
+    id: "app2",
+    listingId: "listing1",
+    applicantName: "Alex Johnson",
+    applicantEmail: "alex.j@university.edu",
+    applicantPhone: "+62 (813) 9876-5432",
+    status: "approved",
+    applicantType: "individual",
+    moveInDate: "2025-09-01T00:00:00.000Z",
+    leaseDuration: 10, // New field
+    appliedAt: "2025-07-12T14:00:00.000Z",
+    message:
+      "Hi! I am a final-year student looking for a quiet place to focus on my thesis. I have excellent references from my previous landlord.",
+    lastContacted: "2025-07-18T11:00:00.000Z",
+  },
+  {
+    id: "app3",
+    listingId: "listing2",
+    applicantName: "Jessica Williams",
+    applicantEmail: "jess.w@university.edu",
+    applicantPhone: "+62 (815) 2345-6789",
+    status: "rejected",
+    applicantType: "individual",
+    moveInDate: "2025-08-15T00:00:00.000Z",
+    leaseDuration: 12, // New field
+    appliedAt: "2025-07-20T09:00:00.000Z",
+    lastContacted: "2025-07-21T16:20:00.000Z",
+  },
+  {
+    id: "app4",
+    listingId: "listing1",
+    applicantName: "The Soccer Mates",
+    applicantEmail: "kevin.b@university.edu",
+    applicantPhone: "+62 (878) 8765-4321",
+    status: "pending",
+    applicantType: "group",
+    moveInDate: "2025-09-01T00:00:00.000Z",
+    leaseDuration: 9, // New field
+    appliedAt: "2025-07-22T18:45:00.000Z",
+    groupMembers: ["Kevin Brown", "David Lee"],
+  },
+  {
+    id: "app5",
+    listingId: "listing3",
+    applicantName: "Maria Garcia",
+    applicantEmail: "maria.g@university.edu",
+    applicantPhone: "+62 (856) 3456-7890",
+    status: "withdrawn",
+    applicantType: "individual",
+    moveInDate: "2025-08-01T00:00:00.000Z",
+    leaseDuration: 12, // New field
+    appliedAt: "2025-07-18T11:00:00.000Z",
+    message:
+      "Please withdraw my application. I have found other housing. Thank you for your time.",
+  },
+];
+
 interface ApplicationsManagerProps {
   applications: Application[];
   listings: RentalListing[];
@@ -10,10 +160,11 @@ interface ApplicationsManagerProps {
 }
 
 export function ApplicationsManager({
-  applications,
-  listings,
   onUpdateApplicationStatus,
 }: ApplicationsManagerProps) {
+  const [applications, setApplications] =
+    useState<Application[]>(dummyApplications);
+  const [listings] = useState<RentalListing[]>(dummyListings);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [listingFilter, setListingFilter] = useState<string>('all');
