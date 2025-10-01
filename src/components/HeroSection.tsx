@@ -36,11 +36,11 @@ export function HeroSection() {
         </p>
         <div className="mt-3 max-w-xl mx-auto flex flex-col sm:flex-row items-center gap-2 p-2 bg-card border rounded-full shadow-sm animate-fade-up animation-delay-300">
           <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 rounded-full -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
               placeholder="University or city..."
-              className="pl-9 h-10 text-sm w-full border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+              className="pl-9 h-10 text-sm w-full border-0 rounded-full bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
             />
           </div>
           <Button size="sm" className="w-full sm:w-auto h-10 text-xs rounded-full px-8">

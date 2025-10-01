@@ -1,11 +1,11 @@
-"use client"; 
+"use client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MapPin, Menu, MessageSquare, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
-import React from "react"; 
+import React from "react";
 
 export default function HomePage() {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -34,7 +34,7 @@ export default function HomePage() {
           <nav className="hidden items-center gap-6 md:flex">
             <Link
               href="#features"
-              onClick={handleNavClick} 
+              onClick={handleNavClick}
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Features
@@ -221,20 +221,31 @@ export default function HomePage() {
             </div>
 
             <div className="relative">
-              <div className="hidden md:block absolute top-7 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-primary/20 via-primary/40 to-primary/20 animate-pulse-slow"></div>
+              {/* Horizontal line for desktop */}
+              <div className="hidden md:block absolute top-7 left-1/6 right-1/6 h-0.5 bg-gradient-to-r from-primary/20 via-primary/40 to-primary/20 animate-pulse-slow -z-10"></div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
+              {/* Vertical line for mobile */}
+              <div className="block md:hidden absolute left-1/2 top-8 bottom-8 w-0.5 bg-gradient-to-b from-primary/20 via-primary/40 to-primary/20 animate-pulse-slow -z-10"></div>
+
+              {/* Steps */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8 relative">
                 {/* Step 1 */}
-                <div className="group relative">
+                <div className="group relative flex md:block flex-col items-center">
                   <div className="flex flex-col items-center text-center animate-fade-up animation-delay-100">
                     <div className="relative mb-6">
-                      <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping-slow opacity-60 group-hover:opacity-100 transition-opacity duration-300"></div>
-                      <div className="relative flex items-center justify-center h-16 w-16 bg-primary/10 text-primary rounded-full text-xl font-bold border-2 border-primary/20 group-hover:border-primary/40 group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300 shadow-lg">
+                      <div className="absolute inset-0 bg-primary/30 rounded-full animate-ping-slow opacity-60 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <div
+                        className="relative flex items-center justify-center h-16 w-16 
+            bg-primary text-primary-foreground
+            rounded-full text-xl font-bold 
+            border-2 border-primary 
+            group-hover:scale-110 
+            transition-all duration-300 shadow-lg"
+                      >
                         1
-                        <div className="absolute -inset-1 bg-primary/10 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
+                        <div className="absolute -inset-1 bg-primary/40 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
                       </div>
                     </div>
-
                     <div className="space-y-3">
                       <h3 className="text-lg font-semibold group-hover:text-primary transition-colors duration-300">
                         Create Profile
@@ -248,16 +259,22 @@ export default function HomePage() {
                 </div>
 
                 {/* Step 2 */}
-                <div className="group relative mt-8 md:mt-0">
+                <div className="group relative flex md:block flex-col items-center mt-8 md:mt-0">
                   <div className="flex flex-col items-center text-center animate-fade-up animation-delay-200">
                     <div className="relative mb-6">
-                      <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping-slow opacity-60 animation-delay-300 group-hover:opacity-100 transition-opacity duration-300"></div>
-                      <div className="relative flex items-center justify-center h-16 w-16 bg-primary/10 text-primary rounded-full text-xl font-bold border-2 border-primary/20 group-hover:border-primary/40 group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300 shadow-lg">
+                      <div className="absolute inset-0 bg-primary/30 rounded-full animate-ping-slow opacity-60 animation-delay-300 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <div
+                        className="relative flex items-center justify-center h-16 w-16 
+            bg-primary text-primary-foreground
+            rounded-full text-xl font-bold 
+            border-2 border-primary 
+            group-hover:scale-110 
+            transition-all duration-300 shadow-lg"
+                      >
                         2
-                        <div className="absolute -inset-1 bg-primary/10 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
+                        <div className="absolute -inset-1 bg-primary/40 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
                       </div>
                     </div>
-
                     <div className="space-y-3">
                       <h3 className="text-lg font-semibold group-hover:text-primary transition-colors duration-300">
                         Search & Filter
@@ -271,16 +288,22 @@ export default function HomePage() {
                 </div>
 
                 {/* Step 3 */}
-                <div className="group relative mt-8 md:mt-0">
+                <div className="group relative flex md:block flex-col items-center mt-8 md:mt-0">
                   <div className="flex flex-col items-center text-center animate-fade-up animation-delay-300">
                     <div className="relative mb-6">
-                      <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping-slow opacity-60 animation-delay-600 group-hover:opacity-100 transition-opacity duration-300"></div>
-                      <div className="relative flex items-center justify-center h-16 w-16 bg-primary/10 text-primary rounded-full text-xl font-bold border-2 border-primary/20 group-hover:border-primary/40 group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300 shadow-lg">
+                      <div className="absolute inset-0 bg-primary/30 rounded-full animate-ping-slow opacity-60 animation-delay-600 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      <div
+                        className="relative flex items-center justify-center h-16 w-16 
+            bg-primary text-primary-foreground
+            rounded-full text-xl font-bold 
+            border-2 border-primary 
+            group-hover:scale-110 
+            transition-all duration-300 shadow-lg"
+                      >
                         3
-                        <div className="absolute -inset-1 bg-primary/10 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
+                        <div className="absolute -inset-1 bg-primary/40 rounded-full blur-sm group-hover:blur-md transition-all duration-300 opacity-0 group-hover:opacity-100"></div>
                       </div>
                     </div>
-
                     <div className="space-y-3">
                       <h3 className="text-lg font-semibold group-hover:text-primary transition-colors duration-300">
                         Connect & Move In
@@ -502,7 +525,7 @@ export default function HomePage() {
       <footer className="border-t bg-muted/30">
         <div className="max-w-[75%] mx-auto py-8 px-4 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">
-            &copy; 2025 Dormate. All rights reserved.
+            &copy; 2025 Dormates. All rights reserved.
           </p>
           <div className="flex gap-8">
             <Link
