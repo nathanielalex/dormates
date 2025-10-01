@@ -34,17 +34,17 @@ interface Chat {
 }
 
 const newMatches: Match[] = [
-  { id: 1, name: "Emily", avatarUrl: "/placeholder-avatar-5.jpg" },
-  { id: 2, name: "David", avatarUrl: "/placeholder-avatar-4.jpg" },
-  { id: 3, name: "Jessica", avatarUrl: "/placeholder-avatar-3.jpg" },
-  { id: 4, name: "Mike", avatarUrl: "/placeholder-avatar-2.jpg" },
+  { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
+  { id: 2, name: "David", avatarUrl: "/david.jpg" },
+  { id: 3, name: "Jessica", avatarUrl: "/jessica.jpg" },
+  { id: 4, name: "Sophia", avatarUrl: "/sophia.jpg" },
   // { id: 5, name: "Chloe", avatarUrl: "/placeholder-avatar-1.jpg" },
 ];
 
 const activeChats: Chat[] = [
   {
     id: 101,
-    user: { id: 1, name: "Emily", avatarUrl: "/placeholder-avatar-5.jpg" },
+    user: { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
     unreadCount: 2,
     messages: [
       {
@@ -75,7 +75,7 @@ const activeChats: Chat[] = [
   },
   {
     id: 102,
-    user: { id: 2, name: "David", avatarUrl: "/placeholder-avatar-4.jpg" },
+    user: { id: 2, name: "David", avatarUrl: "/david.jpg" },
     unreadCount: 0,
     messages: [
       {
@@ -127,63 +127,67 @@ export default function MessagesPage() {
 
   const ChatSidebar = () => (
     <aside className="h-full flex flex-col border-r">
-      <div className="p-4 border-b">
+      <div className="p-6 border-b">
         <h2 className="text-2xl font-bold">Messages</h2>
         <div className="relative mt-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input placeholder="Search messages..." className="pl-10" />
         </div>
       </div>
-      <Tabs defaultValue="chats" className="flex-1 flex flex-col">
-        <TabsList className="grid w-full grid-cols-2 p-2">
+      <Tabs defaultValue="chats" className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="grid w-full grid-cols-2 my-2">
           <TabsTrigger value="chats">Chats</TabsTrigger>
           <TabsTrigger value="matches">New Matches</TabsTrigger>
         </TabsList>
-        <TabsContent value="chats" className="flex-1 overflow-hidden">
+        <TabsContent value="chats" className="flex-1 overflow-hidden m-0">
           <ScrollArea className="h-full">
-            {activeChats.map((chat) => (
-              <div
-                key={chat.id}
-                onClick={() => handleSelectChat(chat.id)}
-                className={`flex items-center p-3 cursor-pointer hover:bg-muted ${
-                  activeChatId === chat.id ? "bg-muted" : ""
-                }`}
-              >
-                <Avatar className="h-12 w-12">
-                  <AvatarImage src={chat.user.avatarUrl} alt={chat.user.name} />
-                  <AvatarFallback>{chat.user.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div className="ml-4 flex-1">
-                  <p className="font-semibold">{chat.user.name}</p>
-                  <p className="text-sm text-muted-foreground truncate">
-                    {chat.messages[chat.messages.length - 1].text}
-                  </p>
-                </div>
-                {chat.unreadCount > 0 && <Badge>{chat.unreadCount}</Badge>}
-              </div>
-            ))}
-          </ScrollArea>
-        </TabsContent>
-        <TabsContent value="matches" className="p-4">
-          <p className="text-sm text-muted-foreground mb-4">
-            These people liked you! Start a conversation.
-          </p>
-          <ScrollArea className="whitespace-nowrap">
-            <div className="flex space-x-4 pb-4">
-              {newMatches.map((match) => (
+            <div className="space-y-1 pb-4 px-4">
+              {activeChats.map((chat) => (
                 <div
-                  key={match.id}
-                  className="flex-shrink-0 text-center cursor-pointer"
+                  key={chat.id}
+                  onClick={() => handleSelectChat(chat.id)}
+                  className={`flex items-center p-3 rounded-lg cursor-pointer hover:bg-muted transition-colors ${
+                    activeChatId === chat.id ? "bg-muted" : ""
+                  }`}
                 >
-                  <Avatar className="h-16 w-16">
-                    <AvatarImage src={match.avatarUrl} alt={match.name} />
-                    <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
+                  <Avatar className="h-12 w-12 flex-shrink-0">
+                    <AvatarImage src={chat.user.avatarUrl} alt={chat.user.name} className="object-cover" />
+                    <AvatarFallback>{chat.user.name.charAt(0)}</AvatarFallback>
                   </Avatar>
-                  <p className="mt-2 text-sm">{match.name}</p>
+                  <div className="ml-3 flex-1 min-w-0">
+                    <p className="font-semibold">{chat.user.name}</p>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {chat.messages[chat.messages.length - 1].text}
+                    </p>
+                  </div>
+                  {chat.unreadCount > 0 && <Badge className="ml-2 flex-shrink-0">{chat.unreadCount}</Badge>}
                 </div>
               ))}
             </div>
           </ScrollArea>
+        </TabsContent>
+        <TabsContent value="matches" className="overflow-hidden m-0">
+          <div className="px-4 py-2">
+            <p className="text-sm text-muted-foreground mb-4">
+              These people liked you! Start a conversation.
+            </p>
+            <ScrollArea className="whitespace-nowrap">
+              <div className="flex space-x-4 pb-4">
+                {newMatches.map((match) => (
+                  <div
+                    key={match.id}
+                    className="flex-shrink-0 text-center cursor-pointer"
+                  >
+                    <Avatar className="h-16 w-16">
+                      <AvatarImage src={match.avatarUrl} alt={match.name} className="object-cover" />
+                      <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <p className="mt-2 text-sm">{match.name}</p>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </div>
         </TabsContent>
       </Tabs>
     </aside>
@@ -193,7 +197,7 @@ export default function MessagesPage() {
     <div className="flex-1 flex flex-col h-full">
       {activeChat ? (
         <>
-          <div className="flex items-center p-3 border-b">
+          <div className="flex items-center px-6 py-4 border-b">
             {isMobileView && (
               <Button
                 variant="ghost"
@@ -204,15 +208,15 @@ export default function MessagesPage() {
                 <ArrowLeft className="h-6 w-6" />
               </Button>
             )}
-            <Avatar>
-              <AvatarImage src={activeChat.user.avatarUrl} />
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={activeChat.user.avatarUrl} className="object-cover" />
               <AvatarFallback>{activeChat.user.name.charAt(0)}</AvatarFallback>
             </Avatar>
             <h3 className="text-lg font-semibold ml-3">
               {activeChat.user.name}
             </h3>
           </div>
-          <ScrollArea className="flex-1 p-4" ref={scrollAreaRef as any}>
+          <ScrollArea className="flex-1 px-6 py-4" ref={scrollAreaRef as any}>
             <div className="space-y-4">
               {activeChat.messages.map((message) => (
                 <div
@@ -222,7 +226,7 @@ export default function MessagesPage() {
                   }`}
                 >
                   <div
-                    className={`max-w-xs lg:max-w-md p-3 rounded-2xl ${
+                    className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
                       message.sender === "me"
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted"
@@ -243,7 +247,7 @@ export default function MessagesPage() {
               ))}
             </div>
           </ScrollArea>
-          <div className="p-4 border-t bg-background">
+          <div className="px-6 py-4 border-t bg-background">
             <div className="relative">
               <Input placeholder="Type a message..." className="pr-16 h-12" />
               <Button
