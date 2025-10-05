@@ -39,7 +39,6 @@ export interface GeoLocation {
 
 // Main interface for a property listing
 export interface PropertyData {
-  id: string; // Document ID from Firestore
   ownerId: string;
   title: string;
   description: string;

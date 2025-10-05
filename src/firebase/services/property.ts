@@ -19,7 +19,7 @@ const propertiesCollection = collection(db, "properties");
 
 // Create a new property
 export const createProperty = async (
-  propertyData: Omit<PropertyData, "id" | "createdAt">
+  propertyData: Omit<PropertyData, "createdAt">
 ): Promise<Property> => {
   try {
     // Add a timestamp to the property data

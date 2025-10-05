@@ -20,27 +20,27 @@ export function OwnerDashboard() {
   const [listings, setListings] = useState<RentalListing[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
 
-  const handleAddListing = (newListing: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const listing: RentalListing = {
-      ...newListing,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setListings(prev => [...prev, listing]);
-  };
+  // const handleAddListing = (newListing: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => {
+  //   const listing: RentalListing = {
+  //     ...newListing,
+  //     id: Date.now().toString(),
+  //     createdAt: new Date().toISOString(),
+  //     updatedAt: new Date().toISOString(),
+  //   };
+  //   setListings(prev => [...prev, listing]);
+  // };
 
-  const handleUpdateListing = (id: string, updates: Partial<RentalListing>) => {
-    setListings(prev => prev.map(listing => 
-      listing.id === id 
-        ? { ...listing, ...updates, updatedAt: new Date().toISOString() }
-        : listing
-    ));
-  };
+  // const handleUpdateListing = (id: string, updates: Partial<RentalListing>) => {
+  //   setListings(prev => prev.map(listing => 
+  //     listing.id === id 
+  //       ? { ...listing, ...updates, updatedAt: new Date().toISOString() }
+  //       : listing
+  //   ));
+  // };
 
-  const handleDeleteListing = (id: string) => {
-    setListings(prev => prev.filter(listing => listing.id !== id));
-  };
+  // const handleDeleteListing = (id: string) => {
+  //   setListings(prev => prev.filter(listing => listing.id !== id));
+  // };
 
   const handleUpdateApplicationStatus = (id: string, status: Application['status']) => {
     setApplications(prev => prev.map(app =>

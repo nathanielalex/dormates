@@ -2,28 +2,15 @@
 import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
 import { ListingForm } from "./listingForm"; // Assuming ListingForm is also updated
-import { Timestamp } from "firebase/firestore";
 import { Property, PropertyData } from "@/types/property";
-import { createProperty, getPropertiesByOwner } from "@/firebase/services/property";
+import {
+  createProperty,
+  deleteProperty,
+  getPropertiesByOwner,
+} from "@/firebase/services/property";
 import { useAuth } from "@/context/AuthContext";
-
-// Helper to format date from Firestore Timestamp or Date object
-const formatDate = (date: Timestamp | Date): string => {
-  if (date instanceof Timestamp) {
-    return date.toDate().toLocaleDateString();
-  }
-  return new Date(date).toLocaleDateString();
-};
-
-interface ListingsManagerProps {
-  listings: PropertyData[];
-  // The form will likely handle a subset of fields, not system-generated ones like id, ownerId, etc.
-  onAddListing: (
-    listing: Omit<PropertyData, "id" | "createdAt" | "ownerId">
-  ) => void;
-  onUpdateListing: (id: string, updates: Partial<PropertyData>) => void;
-  onDeleteListing: (id: string) => void;
-}
+import { formatDate } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function ListingsManager() {
   const auth = useAuth();
@@ -38,7 +25,6 @@ export function ListingsManager() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-
     const fetchProperties = async () => {
       if (!auth.user) return;
       try {
@@ -46,7 +32,8 @@ export function ListingsManager() {
         const userProperties = await getPropertiesByOwner(auth.user.uid);
         setProperties(userProperties);
       } catch (err) {
-        setError(`Failed to fetch properties: ${err}`);
+        // setError(`Failed to fetch properties: ${err}`);
+        toast(`Failed to fetch properties: ${err}`);
       } finally {
         setLoading(false);
       }
@@ -62,15 +49,45 @@ export function ListingsManager() {
       // onUpdateListing(editingListing.id, data);
       setEditingListing(null);
     } else {
-      // onAddListing(data);
-      const propertyData: Omit<PropertyData, "id" | "createdAt"> = {
+      if (!auth.user) {
+        toast("User not authenticated");
+        setError("User not authenticated");
+        return;
+      }
+      const propertyData: Omit<PropertyData, "createdAt"> = {
         ...data,
-        ownerId: auth.user?.uid,
+        ownerId: auth.user.uid,
       } as PropertyData;
-      const newProperty = await createProperty(propertyData);
-      console.log(newProperty);
+      try {
+        setLoading(true);
+        const newProperty = await createProperty(propertyData);
+        // Append the newly created property to the local state
+        setProperties((prev) => [...prev, newProperty]);
+        toast("Property successfully created")
+      } catch (err) {
+        toast(`Failed to create property: ${err}`);
+        setError(`Failed to create property: ${err}`);
+      } finally {
+        setLoading(false);
+      }
     }
     setShowForm(false);
+  };
+
+  const handleDelete = async (propertyId: string) => {
+    try {
+      setLoading(true);
+      await deleteProperty(propertyId);
+      setProperties((prev) =>
+        prev.filter((property) => property.id !== propertyId)
+      );
+      setDeleteConfirm(null);
+    } catch (err) {
+      toast(`Failed to delete property: ${err}`);
+      setError(`Failed to delete property: ${err}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleToggleAvailability = (id: string, currentStatus: boolean) => {
@@ -251,12 +268,9 @@ export function ListingsManager() {
                 Cancel
               </button>
               <button
-                // onClick={() => {
-                //   if (deleteConfirm) {
-                //     onDeleteListing(deleteConfirm);
-                //   }
-                //   setDeleteConfirm(null);
-                // }}
+                onClick={() => {
+                  handleDelete(deleteConfirm);
+                }}
                 className="px-4 py-2 text-sm bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
               >
                 Delete
