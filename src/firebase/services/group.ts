@@ -1,0 +1,152 @@
+// services/groupService.ts
+
+import { Group, GroupData, GroupMember } from "@/types/group";
+import { db } from "../firebaseConfig"; // Adjust path to your firebase config
+import {
+  collection,
+  doc,
+  addDoc,
+  getDoc,
+  getDocs,
+  setDoc,
+  runTransaction,
+  Timestamp,
+} from "firebase/firestore";
+
+const groupsCollection = collection(db, "groups");
+
+/**
+ * Creates a new roommate group and adds the creator as the first member.
+ * @param groupData The initial data for the group. `currentSize` and `createdAt` will be set automatically.
+ * @returns A promise that resolves to the ID of the new group.
+ */
+export async function createGroup(
+  groupData: Omit<GroupData, "createdAt">
+): Promise<string> {
+  const newGroupData: GroupData = {
+    ...groupData,
+    createdAt: Timestamp.now(),
+  };
+
+  // Create the main group document
+  const groupDocRef = await addDoc(groupsCollection, newGroupData);
+
+  // Add the creator to the 'members' subcollection
+  const memberDocRef = doc(
+    db,
+    "groups",
+    groupDocRef.id,
+    "members",
+    groupData.creatorId
+  );
+  await setDoc(memberDocRef, { joinedAt: Timestamp.now() });
+
+  return groupDocRef.id;
+}
+
+/**
+ * Fetches a single group by its ID.
+ * @param groupId The unique ID of the group document.
+ * @returns A promise that resolves to a Group object, or null if not found.
+ */
+export async function fetchGroupById(groupId: string): Promise<Group | null> {
+  const docRef = doc(db, "groups", groupId);
+  const docSnap = await getDoc(docRef);
+
+  if (docSnap.exists()) {
+    return { id: docSnap.id, ...(docSnap.data() as GroupData) };
+  } else {
+    console.warn(`No group found with id: ${groupId}`);
+    return null;
+  }
+}
+
+/**
+ * Adds a user to a group using a transaction to ensure data consistency.
+ * @param groupId The ID of the group to join.
+ * @param userId The ID of the user joining.
+ * @returns A promise that resolves on success or rejects if the group is full.
+ */
+export async function joinGroup(
+  groupId: string,
+  userId: string
+): Promise<void> {
+  const groupDocRef = doc(db, "groups", groupId);
+  const memberDocRef = doc(db, "groups", groupId, "members", userId);
+
+  await runTransaction(db, async (transaction) => {
+    const groupDoc = await transaction.get(groupDocRef);
+    if (!groupDoc.exists()) {
+      throw new Error("Group does not exist!");
+    }
+
+    const groupData = groupDoc.data() as GroupData;
+    if (groupData.currentSize >= groupData.maxSize) {
+      throw new Error("Group is already full!");
+    }
+
+    // Increment the member count and potentially update the status
+    const newSize = groupData.currentSize + 1;
+    const newStatus = newSize === groupData.maxSize ? "full" : "forming";
+
+    transaction.update(groupDocRef, {
+      currentSize: newSize,
+      status: newStatus,
+    });
+
+    // Add the user to the members subcollection
+    transaction.set(memberDocRef, { joinedAt: Timestamp.now() });
+  });
+}
+
+/**
+ * Removes a user from a group using a transaction.
+ * @param groupId The ID of the group to leave.
+ * @param userId The ID of the user leaving.
+ * @returns A promise that resolves on success.
+ */
+export async function leaveGroup(
+  groupId: string,
+  userId: string
+): Promise<void> {
+  const groupDocRef = doc(db, "groups", groupId);
+  const memberDocRef = doc(db, "groups", groupId, "members", userId);
+
+  await runTransaction(db, async (transaction) => {
+    const groupDoc = await transaction.get(groupDocRef);
+    if (!groupDoc.exists()) {
+      throw new Error("Group does not exist!");
+    }
+
+    // Decrement the member count and update status
+    const groupData = groupDoc.data() as GroupData;
+    transaction.update(groupDocRef, {
+      currentSize: groupData.currentSize - 1,
+      status: "forming", // A group is no longer full if someone leaves
+    });
+
+    // Remove the user from the members subcollection
+    transaction.delete(memberDocRef);
+  });
+}
+
+/**
+ * Fetches all members of a specific group.
+ * @param groupId The ID of the group.
+ * @returns A promise that resolves to an array of GroupMember objects.
+ */
+export async function fetchGroupMembers(
+  groupId: string
+): Promise<GroupMember[]> {
+  const membersCollectionRef = collection(db, "groups", groupId, "members");
+  const snapshot = await getDocs(membersCollectionRef);
+
+  if (snapshot.empty) {
+    return [];
+  }
+
+  return snapshot.docs.map((doc) => ({
+    userId: doc.id,
+    ...(doc.data() as { joinedAt: Timestamp }),
+  }));
+}
