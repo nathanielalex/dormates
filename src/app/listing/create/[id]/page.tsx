@@ -38,14 +38,18 @@ interface ListingFormData {
   preferences: GroupPreferences;
 }
 
-export default function CreateListingPage({ params }: { params: Promise<{ id: string }> }) {
+export default function CreateListingPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const router = useRouter();
   const auth = useAuth();
-   const { id } = use(params);
+  const { id } = use(params);
 
   // Inside your component, before the return statement:
 
-  const handleSubmit = async() => {
+  const handleSubmit = async () => {
     // Basic validation example:
     if (!formData.maxSize || formData.maxSize < 1) {
       alert("Please select the total number of people living in the unit.");
@@ -62,7 +66,7 @@ export default function CreateListingPage({ params }: { params: Promise<{ id: st
       setStep(2);
       return;
     }
-    if(!auth.user) {
+    if (!auth.user) {
       return;
     }
 

@@ -31,7 +31,7 @@ export interface StudentData extends UserBase {
 // Interface for owner-specific data
 export interface OwnerData extends UserBase {
   role: "owner";
-  companyName?: string;
+  companyName: string;
   contactNumber: string;
 }
 

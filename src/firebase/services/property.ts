@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import { Property, PropertyData } from "@/types/property";
+import { OwnerData } from "@/types/user";
 
 // Firestore collection reference
 const propertiesCollection = collection(db, "properties");
@@ -109,5 +110,43 @@ export const deleteProperty = async (id: string): Promise<void> => {
     await deleteDoc(docRef);
   } catch (error) {
     throw new Error(`Failed to delete property: ${error}`);
+  }
+};
+
+export interface PropertyWithOwner extends PropertyData {
+  id: string;
+  ownerData: OwnerData | null;
+}
+
+export const getPropertyWithOwner = async (
+  id: string
+): Promise<PropertyWithOwner | null> => {
+  try {
+    const propertyDocRef = doc(db, "properties", id);
+    const propertyDocSnap = await getDoc(propertyDocRef);
+
+    if (!propertyDocSnap.exists()) {
+      return null;
+    }
+
+    const propertyData = propertyDocSnap.data() as PropertyData;
+    const ownerId = propertyData.ownerId;
+
+    // Fetch owner data
+    const ownerDocRef = doc(db, "users", ownerId);
+    const ownerDocSnap = await getDoc(ownerDocRef);
+
+    let ownerData: OwnerData | null = null;
+    if (ownerDocSnap.exists()) {
+      ownerData = ownerDocSnap.data() as OwnerData;
+    }
+
+    return {
+      id: propertyDocSnap.id,
+      ...propertyData,
+      ownerData,
+    };
+  } catch (error) {
+    throw new Error(`Failed to get property: ${error}`);
   }
 };

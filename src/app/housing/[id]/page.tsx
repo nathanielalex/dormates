@@ -12,13 +12,15 @@ import {
   Ruler,
   Star,
   Heart,
-  Menu,
   ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import MapView from "@/components/MapView";
 import Navigation from "@/components/ui/nav";
+import { use, useEffect, useState } from "react";
+import { Rating } from "@/types/property";
+import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
+import SingleMapView from "@/components/SingleMapView";
 // --- MOCK DATA FOR DETAIL PAGE ---
 // In a real app, you would fetch this based on the [id] param
 const housingDetail = {
@@ -58,16 +60,56 @@ const housingDetail = {
 };
 // --- END MOCK DATA ---
 
-export default function HousingDetailPage() {
+function calculateAverageRating(ratings?: Rating[]): number {
+  if (!ratings || ratings.length === 0) {
+    return 0;
+  }
+
+  const totalScore = ratings.reduce((sum, rating) => sum + rating.score, 0);
+  return totalScore / ratings.length;
+}
+
+export default function HousingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
+  const { id } = use(params);
+  const [property, setProperty] = useState<PropertyWithOwner | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProperty = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const result = await getPropertyWithOwner(id);
+        setProperty(result);
+        
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperty();
+  }, [id]);
+
+  if (loading) return <div>Loading...</div>;
+  if (error) return <div>Error: {error}</div>;
+  if (!property) return <div>No property found.</div>;
 
   return (
     <div className="bg-background text-foreground min-h-screen">
-     <Navigation/>
+      <Navigation />
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        <Button variant="ghost" size="sm" className="mb-4" onClick={() => router.back()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-4"
+          onClick={() => router.back()}
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
@@ -75,18 +117,21 @@ export default function HousingDetailPage() {
         {/* Title and Actions */}
         <div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-            {housingDetail.title}
+            {property.title}
           </h1>
           <div className="flex items-center flex-wrap gap-x-4 gap-y-2 mt-2 text-sm text-muted-foreground">
             <div className="flex items-center">
-              <Star className="w-4 h-4 text-secondary fill-secondary mr-1" />
+              <Star className="w-4 h-4 text-primary fill-secondary mr-1" />
               <span>
-                {housingDetail.rating} ({housingDetail.reviews} reviews)
+                {property.ratings
+                  ? calculateAverageRating(property.ratings)
+                  : 0}{" "}
+                ({property.ratings ? property.ratings.length : 0} reviews)
               </span>
             </div>
             <div className="flex items-center">
               <MapPin className="w-4 h-4 mr-1" />
-              <span>{housingDetail.address}</span>
+              <span>{property.address.street}</span>
             </div>
             <Button
               variant="ghost"
@@ -102,13 +147,16 @@ export default function HousingDetailPage() {
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[400px]">
             <img
-              src={housingDetail.images[0]}
+              src={property.photos[0]}
               alt="Main listing image"
               className="w-full h-full object-cover"
             />
           </div>
           {housingDetail.images.slice(1, 4).map((img, index) => (
-            <div key={index} className="relative rounded-xl overflow-hidden h-[196px]">
+            <div
+              key={index}
+              className="relative rounded-xl overflow-hidden h-[196px]"
+            >
               <img
                 src={img}
                 alt={`Listing image ${index + 2}`}
@@ -126,29 +174,28 @@ export default function HousingDetailPage() {
             <div className="flex justify-between items-center">
               <div>
                 <h2 className="text-2xl font-semibold">
-                  Entire loft hosted by {housingDetail.host.name}
+                  From {property.ownerData?.companyName}
                 </h2>
                 <div className="flex items-center space-x-4 text-muted-foreground mt-2">
                   <span className="flex items-center gap-2">
-                    <BedDouble className="w-5 h-5" /> {housingDetail.bedrooms}{" "}
-                    beds
+                    <BedDouble className="w-5 h-5" /> {property.totalRooms} beds
                   </span>
                   <span className="flex items-center gap-2">
-                    <Bath className="w-5 h-5" /> {housingDetail.bathrooms} baths
+                    <Bath className="w-5 h-5" /> {property.totalBathrooms} baths
                   </span>
                   <span className="flex items-center gap-2">
-                    <Ruler className="w-5 h-5" /> {housingDetail.area} sqft
+                    <Ruler className="w-5 h-5" /> {property.size} sqft
                   </span>
                 </div>
               </div>
               <Avatar className="h-16 w-16">
                 <AvatarImage
-                  src={housingDetail.host.avatarUrl}
-                  alt={housingDetail.host.name}
+                  src={property.ownerData?.profilePictureUrl}
+                  alt={property.ownerData?.companyName}
                   className="object-cover"
                 />
                 <AvatarFallback>
-                  {housingDetail.host.name.charAt(0)}
+                  {property.ownerData?.companyName.charAt(0)}
                 </AvatarFallback>
               </Avatar>
             </div>
@@ -159,7 +206,7 @@ export default function HousingDetailPage() {
             <div>
               <h3 className="text-xl font-semibold mb-2">About this place</h3>
               <p className="text-muted-foreground leading-relaxed">
-                {housingDetail.description}
+                {property.description}
               </p>
             </div>
 
@@ -171,7 +218,7 @@ export default function HousingDetailPage() {
                 What this place offers
               </h3>
               <div className="flex flex-wrap gap-2">
-                {housingDetail.amenities.map((amenity) => (
+                {property.amenities.map((amenity) => (
                   <Badge key={amenity} variant="secondary">
                     {amenity}
                   </Badge>
@@ -185,10 +232,7 @@ export default function HousingDetailPage() {
             <div>
               <h3 className="text-xl font-semibold mb-4">Location</h3>
               <div className="h-[400px] rounded-lg overflow-hidden">
-                <MapView
-                  listings={[housingDetail as any]}
-                  hoveredListingId={null}
-                />
+                <SingleMapView coordinates={property.geoLocation.coordinates} />
               </div>
             </div>
           </div>
@@ -198,9 +242,9 @@ export default function HousingDetailPage() {
             <Card className="sticky top-24">
               <CardHeader>
                 <CardTitle className="text-2xl">
-                  ${housingDetail.price}{" "}
+                  {property.rent.currency} {property.rent.amount}{" "}
                   <span className="text-base font-normal text-muted-foreground">
-                    / month
+                    / {property.rent.period}
                   </span>
                 </CardTitle>
               </CardHeader>
