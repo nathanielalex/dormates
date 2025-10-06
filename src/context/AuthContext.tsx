@@ -9,7 +9,7 @@ import React, {
   useMemo,
   ReactNode,
 } from "react"
-import { onAuthStateChanged, User } from "firebase/auth"
+import { onAuthStateChanged } from "firebase/auth"
 import { doc, getDoc } from "firebase/firestore"
 
 // Firebase Imports
@@ -24,13 +24,14 @@ import {
   signUpWithEmailOwner,
   signInWithGoogleOwner,
 } from "@/firebase/auth"
+import { OwnerData, StudentData } from "@/types/user"
 
 // Import your custom user types
 // (Adjust the path if necessary)
-import type { StudentUser, OwnerUser } from "@/firebase/services/users"
+// import type { StudentUser, OwnerUser } from "@/firebase/services/users"
 
-// 1. Define a comprehensive AppUser type
-export type AppUser = (StudentUser | OwnerUser) & {
+// 1. Define a comprehensive AppUser type for FirebaseAuth
+export type AppUser = (StudentData | OwnerData) & {
   uid: string
   email?: string | null
 }

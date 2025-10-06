@@ -12,7 +12,8 @@ import {
   ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
-import { createUser, OwnerUser, StudentUser } from "./services/users";
+import { createUser } from "./services/users";
+import { OwnerData, StudentData } from "@/types/user";
 
 export const signUpWithEmail = async (
   email: string,
@@ -31,7 +32,7 @@ export const signUpWithEmail = async (
     }
 
     // 👇 Example: Create a default StudentUser object (you can customize or collect more info from form)
-    const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
+    const studentUser: Omit<StudentData, "createdAt"> = {
       email: user.email,
       name: "", // You should collect this from the sign-up form
       profilePictureUrl: user.photoURL ?? "",
@@ -79,7 +80,7 @@ export const signUpWithEmailOwner = async (
       throw new Error("User email is null");
     }
 
-    const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
+    const ownerUser: Omit<OwnerData, "createdAt"> = {
       email: user.email,
       name: "",
       profilePictureUrl: "",
@@ -110,7 +111,7 @@ export async function signInWithGoogleOwner(): Promise<{
 
     const user = result.user;
     if (user.email) {
-      const ownerUser: Omit<OwnerUser, "id" | "createdAt"> = {
+      const ownerUser: Omit<OwnerData, "createdAt"> = {
         email: user.email,
         name: "",
         profilePictureUrl: "",
@@ -155,7 +156,7 @@ export async function signInWithGoogle(): Promise<{
     // Check if user document exists, if not create one
     const user = result.user;
     if (user.email) {
-      const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
+      const studentUser: Omit<StudentData, "createdAt"> = {
         email: user.email,
         name: user.displayName ?? "",
         profilePictureUrl: user.photoURL ?? "",
@@ -218,7 +219,7 @@ export async function verifyPhoneCode(
 
     // Create user document if it doesn't exist
     if (user.phoneNumber) {
-      const studentUser: Omit<StudentUser, "id" | "createdAt"> = {
+      const studentUser: Omit<StudentData, "createdAt"> = {
         email: user.email ?? "",
         name: user.displayName ?? "",
         profilePictureUrl: user.photoURL ?? "",

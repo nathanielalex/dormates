@@ -1,3 +1,4 @@
+import { UserAccount, UserBase } from "@/types/user";
 import { db } from "../firebaseConfig"; // Adjust the path to your firebaseConfig.ts
 import {
   doc,
@@ -6,49 +7,48 @@ import {
   updateDoc,
   deleteDoc,
   serverTimestamp,
-  Timestamp,
 } from "firebase/firestore";
 
 // --- TYPE DEFINITIONS ---
 // (Interfaces remain the same as before)
 
-export interface HousingPreferences {
-  maxBudget: number;
-  leaseDuration: number; // in months
-  roomType: string;
-}
+// export interface HousingPreferences {
+//   maxBudget: number;
+//   leaseDuration: number; // in months
+//   roomType: string;
+// }
 
-export interface LifestylePreferences {
-  smoking: string;
-  pets: string;
-  quietHours: string; // e.g., "10 PM - 8 AM"
-}
+// export interface LifestylePreferences {
+//   smoking: string;
+//   pets: string;
+//   quietHours: string; // e.g., "10 PM - 8 AM"
+// }
 
-interface BaseUser {
-  id: string;
-  email: string;
-  name: string;
-  createdAt: Timestamp;
-  profilePictureUrl?: string;
-}
+// interface BaseUser {
+//   id: string;
+//   email: string;
+//   name: string;
+//   createdAt: Timestamp;
+//   profilePictureUrl?: string;
+// }
 
-export interface StudentUser extends BaseUser {
-  role: "student";
-  university: string;
-  major: string;
-  hometown: string;
-  bio?: string;
-  housingPreferences: HousingPreferences;
-  lifestylePreferences: LifestylePreferences;
-}
+// export interface StudentUser extends BaseUser {
+//   role: "student";
+//   university: string;
+//   major: string;
+//   hometown: string;
+//   bio?: string;
+//   housingPreferences: HousingPreferences;
+//   lifestylePreferences: LifestylePreferences;
+// }
 
-export interface OwnerUser extends BaseUser {
-  role: "owner";
-  companyName?: string;
-  contactNumber: string;
-}
+// export interface OwnerUser extends BaseUser {
+//   role: "owner";
+//   companyName?: string;
+//   contactNumber: string;
+// }
 
-export type User = StudentUser | OwnerUser;
+// export type User = StudentUser | OwnerUser;
 
 // --- FIRESTORE SERVICE FUNCTIONS ---
 
@@ -62,7 +62,7 @@ const usersCollection = "users";
  */
 export async function createUser(
   userId: string,
-  userData: Omit<User, "id" | "createdAt">
+  userData: Omit<UserBase, "createdAt">
 ): Promise<void> {
   try {
     const userDocRef = doc(db, usersCollection, userId);
@@ -83,7 +83,7 @@ export async function createUser(
  * @param userId - The ID of the user to fetch.
  * @returns A User object or null.
  */
-export async function getUserById(userId: string): Promise<User | null> {
+export async function getUserById(userId: string): Promise<UserAccount | null> {
   try {
     const userDocRef = doc(db, usersCollection, userId);
     const docSnap = await getDoc(userDocRef);
@@ -92,7 +92,7 @@ export async function getUserById(userId: string): Promise<User | null> {
       return {
         id: docSnap.id,
         ...docSnap.data(),
-      } as User;
+      } as UserAccount;
     } else {
       console.log("No such user document!");
       return null;
@@ -111,7 +111,7 @@ export async function getUserById(userId: string): Promise<User | null> {
  */
 export async function updateUser(
   userId: string,
-  updatedData: Partial<User>
+  updatedData: Partial<UserBase>
 ): Promise<void> {
   try {
     const userDocRef = doc(db, usersCollection, userId);

@@ -2,7 +2,7 @@
 import { Timestamp } from "firebase/firestore";
 
 // Base interface with fields common to all users
-interface UserBase {
+export interface UserBase {
   email: string;
   name: string;
   createdAt: Timestamp;
