@@ -249,7 +249,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Link href="/listing/create" className="block">
+                <Link href={`/listing/create/${id}`} className="block">
                   <Button
                     size="lg"
                     className="w-full text-lg h-12 bg-primary hover:bg-primary/90"

@@ -2,7 +2,7 @@
 
 import { NextPage } from "next";
 import { useEffect, useState } from "react";
-import { getUserById, updateUser, StudentUser, OwnerUser } from "@/firebase/services/users";
+import { getUserById, updateUser } from "@/firebase/services/users";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 import { Button } from "@/components/ui/button";
@@ -27,11 +27,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { OwnerData, StudentData, UserAccount } from "@/types/user";
 
 const ProfilePage: NextPage = () => {
   const { user: authUser } = useAuth();
   const router = useRouter();
-  const [userData, setUserData] = useState<StudentUser | OwnerUser | null>(null);
+  const [userData, setUserData] = useState<UserAccount | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -67,7 +70,7 @@ const ProfilePage: NextPage = () => {
           setName(data.name || "");
 
           if (data.role === "student") {
-            const studentData = data as StudentUser;
+            const studentData = data as StudentData;
             setUniversity(studentData.university || "");
             setMajor(studentData.major || "");
             setHometown(studentData.hometown || "");
@@ -79,7 +82,7 @@ const ProfilePage: NextPage = () => {
             setPets(studentData.lifestylePreferences.pets || "No");
             setQuietHours(studentData.lifestylePreferences.quietHours || "10 PM - 8 AM");
           } else if (data.role === "owner") {
-            const ownerData = data as OwnerUser;
+            const ownerData = data as OwnerData;
             setCompanyName(ownerData.companyName || "");
             setContactNumber(ownerData.contactNumber || "");
           }
@@ -98,7 +101,7 @@ const ProfilePage: NextPage = () => {
 
     setSaving(true);
     try {
-      let updatedData: Partial<StudentUser | OwnerUser>;
+      let updatedData: Partial<StudentData | OwnerData>;
 
       if (userData.role === "student") {
         updatedData = {

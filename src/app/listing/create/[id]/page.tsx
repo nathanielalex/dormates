@@ -83,8 +83,7 @@ export default function CreateListingPage({
     console.log("Submitting listing:", groupData);
     alert("Listing published successfully!");
 
-    // Optionally redirect or reset form
-    // router.push('/listings'); // example navigation on success
+    router.push('/user/dashboard');
   };
 
   const [step, setStep] = useState(1);

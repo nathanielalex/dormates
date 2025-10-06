@@ -1,6 +1,13 @@
 // services/groupService.ts
 
-import { Group, GroupData, GroupMember } from "@/types/group";
+import {
+  Group,
+  GroupData,
+  GroupMember,
+  GroupMemberWithUser,
+  GroupWithMembers,
+  GroupWithMembersAndProperty,
+} from "@/types/group";
 import { db } from "../firebaseConfig"; // Adjust path to your firebase config
 import {
   collection,
@@ -11,7 +18,11 @@ import {
   setDoc,
   runTransaction,
   Timestamp,
+  query,
+  where,
 } from "firebase/firestore";
+import { getUserById } from "./users";
+import { getProperty } from "./property";
 
 const groupsCollection = collection(db, "groups");
 
@@ -149,4 +160,108 @@ export async function fetchGroupMembers(
     userId: doc.id,
     ...(doc.data() as { joinedAt: Timestamp }),
   }));
+}
+
+export async function fetchGroupAndMembersById(
+  groupId: string
+): Promise<GroupWithMembers | null> {
+  const docRef = doc(db, "groups", groupId);
+  const docSnap = await getDoc(docRef);
+
+  if (!docSnap.exists()) {
+    console.warn(`No group found with id: ${groupId}`);
+    return null;
+  }
+
+  // Fetch group data
+  const groupData = { id: docSnap.id, ...(docSnap.data() as GroupData) };
+
+  // Fetch members
+  const membersCollectionRef = collection(db, "groups", groupId, "members");
+  const membersSnapshot = await getDocs(membersCollectionRef);
+
+  // Fetch user data for each member in parallel
+  const membersWithUserPromises: Promise<GroupMemberWithUser | null>[] =
+    membersSnapshot.docs.map(async (memberDoc) => {
+      const memberData = {
+        userId: memberDoc.id,
+        ...(memberDoc.data() as { joinedAt: Timestamp }),
+      };
+
+      const user = await getUserById(memberData.userId);
+      if (!user) return null; // handle missing user gracefully
+      return {
+        ...memberData,
+        user,
+      };
+    });
+
+  const membersWithUser = (await Promise.all(membersWithUserPromises)).filter(
+    (m): m is GroupMemberWithUser => m !== null
+  );
+
+  return {
+    ...groupData,
+    members: membersWithUser,
+  };
+}
+
+export async function fetchGroupAndMembersByPropertyId(
+  propertyId: string
+): Promise<GroupWithMembersAndProperty[]> {
+  // Step 1: Query all groups with the matching propertyId
+  const groupsRef = collection(db, "groups");
+  const q = query(groupsRef, where("propertyId", "==", propertyId));
+  const groupsSnapshot = await getDocs(q);
+
+  // Step 2: For each group, fetch members and user info
+  const groupsWithMembersPromises = groupsSnapshot.docs.map(
+    async (groupDoc) => {
+      const groupData: Group = {
+        id: groupDoc.id,
+        ...(groupDoc.data() as GroupData),
+      };
+
+      // Reference to members subcollection
+      const membersRef = collection(db, "groups", groupDoc.id, "members");
+      const membersSnapshot = await getDocs(membersRef);
+
+      const property = await getProperty(groupData.propertyId);
+      if (!property) return null;
+
+      // Step 3: For each member, fetch user data
+      const membersWithUserPromises = membersSnapshot.docs.map(
+        async (memberDoc) => {
+          const memberData: GroupMember = {
+            userId: memberDoc.id,
+            ...(memberDoc.data() as { joinedAt: Timestamp }),
+          };
+
+          const user = await getUserById(memberData.userId);
+          if (!user) return null;
+
+          return {
+            ...memberData,
+            user,
+          };
+        }
+      );
+
+      const membersWithUser = (
+        await Promise.all(membersWithUserPromises)
+      ).filter((m): m is GroupMemberWithUser => m !== null);
+
+      return {
+        ...groupData,
+        members: membersWithUser,
+        property,
+      };
+    }
+  );
+
+  const groupsWithMembers = await Promise.all(groupsWithMembersPromises);
+
+  return groupsWithMembers.filter(
+    (g): g is GroupWithMembersAndProperty => g !== null
+  );
 }

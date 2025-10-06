@@ -1,5 +1,7 @@
 // types/group.ts
 import { Timestamp } from "firebase/firestore";
+import { UserAccount } from "./user";
+import { Property } from "./property";
 
 export interface GroupPreferences {
   gender: "Male" | "Female" | "Any";
@@ -29,4 +31,17 @@ export interface Group extends GroupData {
 export interface GroupMember {
   userId: string;
   joinedAt: Timestamp;
+}
+
+export interface GroupMemberWithUser extends GroupMember {
+  user: UserAccount;
+}
+
+export interface GroupWithMembers extends Group {
+  members: GroupMemberWithUser[];
+}
+
+export interface GroupWithMembersAndProperty extends Group {
+  members: GroupMemberWithUser[];
+  property: Property
 }
