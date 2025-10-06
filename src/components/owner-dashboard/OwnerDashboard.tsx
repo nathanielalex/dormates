@@ -6,7 +6,7 @@ import { DashboardHeader } from './dashboardHeader';
 import { DashboardStats } from './dashboardStats';
 import { ListingsManager } from './listingManager';
 import { ApplicationsManager } from './applicationManager';
-import { RentalListing, Application, OwnerDashboardStats } from '@/types';
+import { RentalListing, OwnerDashboardStats, ApplicationRental } from '@/types';
 
 const mockStats: OwnerDashboardStats = {
   totalListings: 8,
@@ -18,7 +18,7 @@ const mockStats: OwnerDashboardStats = {
 export function OwnerDashboard() {
   const [activeTab, setActiveTab] = useState<'listings' | 'applications'>('listings');
   const [listings, setListings] = useState<RentalListing[]>([]);
-  const [applications, setApplications] = useState<Application[]>([]);
+  const [applications, setApplications] = useState<ApplicationRental[]>([]);
 
   // const handleAddListing = (newListing: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => {
   //   const listing: RentalListing = {
@@ -42,12 +42,17 @@ export function OwnerDashboard() {
   //   setListings(prev => prev.filter(listing => listing.id !== id));
   // };
 
-  const handleUpdateApplicationStatus = (id: string, status: Application['status']) => {
-    setApplications(prev => prev.map(app =>
-      app.id === id
-        ? { ...app, status, lastContacted: new Date().toISOString() }
-        : app
-    ));
+  const handleUpdateApplicationStatus = (
+    id: string,
+    status: ApplicationRental["status"]
+  ) => {
+    setApplications((prev) =>
+      prev.map((app) =>
+        app.id === id
+          ? { ...app, status, lastContacted: new Date().toISOString() }
+          : app
+      )
+    );
   };
 
   return (

@@ -1,7 +1,7 @@
 // src/components/owner-dashboard/ApplicationsManager.tsx
 import { useState } from 'react';
 import { Search, Filter, User, Users, Mail, Phone, Calendar } from 'lucide-react';
-import { Application, RentalListing } from '@/types';
+import { ApplicationRental, RentalListing } from '@/types';
 
 
 
@@ -75,7 +75,7 @@ const dummyListings: RentalListing[] = [
   },
 ];
 
-const dummyApplications: Application[] = [
+const dummyApplications: ApplicationRental[] = [
   {
     id: "app1",
     listingId: "listing3",
@@ -154,16 +154,19 @@ const dummyApplications: Application[] = [
 ];
 
 interface ApplicationsManagerProps {
-  applications: Application[];
+  applications: ApplicationRental[];
   listings: RentalListing[];
-  onUpdateApplicationStatus: (id: string, status: Application['status']) => void;
+  onUpdateApplicationStatus: (
+    id: string,
+    status: ApplicationRental["status"]
+  ) => void;
 }
 
 export function ApplicationsManager({
   onUpdateApplicationStatus,
 }: ApplicationsManagerProps) {
   const [applications, setApplications] =
-    useState<Application[]>(dummyApplications);
+    useState<ApplicationRental[]>(dummyApplications);
   const [listings] = useState<RentalListing[]>(dummyListings);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -178,18 +181,18 @@ export function ApplicationsManager({
     return matchesSearch && matchesStatus && matchesListing;
   });
 
-  const getStatusColor = (status: Application['status']) => {
+  const getStatusColor = (status: ApplicationRental["status"]) => {
     switch (status) {
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'approved':
-        return 'bg-green-100 text-green-800';
-      case 'rejected':
-        return 'bg-red-100 text-red-800';
-      case 'withdrawn':
-        return 'bg-gray-100 text-gray-800';
+      case "pending":
+        return "bg-yellow-100 text-yellow-800";
+      case "approved":
+        return "bg-green-100 text-green-800";
+      case "rejected":
+        return "bg-red-100 text-red-800";
+      case "withdrawn":
+        return "bg-gray-100 text-gray-800";
       default:
-        return 'bg-gray-100 text-gray-800';
+        return "bg-gray-100 text-gray-800";
     }
   };
 

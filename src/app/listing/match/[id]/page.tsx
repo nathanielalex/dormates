@@ -28,6 +28,10 @@ import { X, BedDouble, Bath, MapPin, Home, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { GroupMemberWithUser, GroupWithMembersAndProperty } from "@/types/group";
 import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group";
+import { useAuth } from "@/context/AuthContext";
+import { DocumentReference } from "firebase/firestore";
+import { createApplication } from "@/firebase/services/application";
+import { ApplicationData } from "@/types/application";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface RoommateProfile {
@@ -124,11 +128,12 @@ export default function ListingMatchPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const { user } = useAuth();
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [lastSavedListing, setLastSavedListing] =
-    useState<HousingListing | null>(null);
+    useState<GroupWithMembersAndProperty | null>(null);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] =
@@ -137,6 +142,8 @@ export default function ListingMatchPage({
   const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+
+  const [docRef, setDocRef] = useState<DocumentReference | null>(null);
 
   useEffect(() => {
     async function loadGroup() {
@@ -162,10 +169,36 @@ export default function ListingMatchPage({
 
   const currentListing = groups[currentIndex];
 
-  const handleDecision = (decision: "like" | "pass") => {
-    if (currentIndex >= mockListings.length) return;
-    const listing = mockListings[currentIndex];
+  const handleApply = async() => {
+    setLoading(true);
+    setError(null);
+    setDocRef(null);
+    try {
+      if(!user) {
+        return
+      }
+      const applicationData: Omit<
+        ApplicationData,
+        "status" | "submittedAt" | "reviewedAt" | "rejectionReason"
+      > = {
+        groupId: currentListing.id,
+        applicantId: user.uid,
+      };
+      const newDocRef = await createApplication(applicationData);
+      setDocRef(newDocRef);
+    } catch (err) {
+      setError("Failed to create application. Please try again.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const handleDecision = async(decision: "like" | "pass") => {
+    if (currentIndex >= groups.length) return;
+    const listing = groups[currentIndex]; //TODO: change this
     if (decision === "like") {
+      await handleApply();
       setLastSavedListing(listing);
       setIsSaved(true);
     }
@@ -351,7 +384,7 @@ export default function ListingMatchPage({
             <DialogDescription className="mt-2 text-muted-foreground">
               You&apos;ve expressed interest in{" "}
               <span className="font-semibold text-foreground">
-                {lastSavedListing?.title}
+                {lastSavedListing?.groupName}
               </span>
               .
             </DialogDescription>

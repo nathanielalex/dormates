@@ -19,7 +19,7 @@ export interface RentalListing {
   updatedAt: string;
 }
 
-export interface Application {
+export interface ApplicationRental {
   id: string;
   listingId: string;
   applicantName: string;
