@@ -32,6 +32,7 @@ import { useAuth } from "@/context/AuthContext";
 import { DocumentReference } from "firebase/firestore";
 import { createApplication } from "@/firebase/services/application";
 import { ApplicationData } from "@/types/application";
+import { Loading } from "@/components/Loading";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface RoommateProfile {
@@ -165,7 +166,7 @@ export default function ListingMatchPage({
     loadGroup();
   }, [id]);
 
-  if (loading) return <p>Loading group...</p>;
+  if (loading) return <Loading message="Loading groups..."/>;
 
   const currentListing = groups[currentIndex];
 
@@ -447,8 +448,12 @@ export default function ListingMatchPage({
                   <Badge variant="secondary">
                     {selectedProfile.user.role === "student" &&
                       selectedProfile.user.lifestylePreferences.pets}
+                  </Badge>
+                  <Badge variant="secondary">
                     {selectedProfile.user.role === "student" &&
                       selectedProfile.user.lifestylePreferences.quietHours}
+                  </Badge>
+                  <Badge variant="secondary">
                     {selectedProfile.user.role === "student" &&
                       selectedProfile.user.lifestylePreferences.smoking}
                   </Badge>

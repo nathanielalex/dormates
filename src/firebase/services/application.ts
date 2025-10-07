@@ -1,6 +1,6 @@
 // services/applicationService.ts
 
-import { Application, ApplicationData } from "@/types/application";
+import { Application, ApplicationData, ApplicationWithUser } from "@/types/application";
 import { db } from "../firebaseConfig"; // Adjust path to your firebase config
 import {
   collection,
@@ -14,6 +14,7 @@ import {
   Timestamp,
   DocumentReference,
 } from "firebase/firestore";
+import { getUserById } from "./users";
 const applicationsCollection = collection(db, "applications");
 
 /**
@@ -52,7 +53,7 @@ export async function createApplication(
 export async function updateApplicationStatus(
   applicationId: string,
   status: "accepted" | "rejected",
-  rejectionReason?: string
+  // rejectionReason?: string
 ): Promise<void> {
   const appDocRef = doc(db, "applications", applicationId);
 
@@ -61,9 +62,9 @@ export async function updateApplicationStatus(
     reviewedAt: Timestamp.now(),
   };
 
-  if (status === "rejected" && rejectionReason) {
-    updateData.rejectionReason = rejectionReason;
-  }
+  // if (status === "rejected" && rejectionReason) {
+  //   updateData.rejectionReason = rejectionReason;
+  // }
 
   await updateDoc(appDocRef, updateData);
 }
@@ -107,13 +108,34 @@ export async function fetchApplicationsForOwner(
 
 export async function fetchApplicationsForGroup(
   groupId: string
-): Promise<Application[]> {
+): Promise<ApplicationWithUser[]> {
   const q = query(applicationsCollection, where("groupId", "==", groupId));
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return [];
-  return snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...(doc.data() as ApplicationData),
-  }));
+
+  // Map over the docs and fetch user for each application
+  const applicationsWithUsers = await Promise.all(
+    snapshot.docs.map(async (doc) => {
+      const application = {
+        id: doc.id,
+        ...(doc.data() as ApplicationData),
+      };
+      // Fetch user by applicantId
+      const user = await getUserById(application.applicantId);
+      if (!user) {
+        throw new Error(
+          `User not found for applicantId: ${application.applicantId}`
+        );
+      }
+
+      return {
+        ...application,
+        user,
+      };
+    })
+  );
+
+  return applicationsWithUsers;
 }
+

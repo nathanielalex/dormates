@@ -1,5 +1,6 @@
 // types/application.ts
 import { Timestamp } from "firebase/firestore";
+import { UserAccount } from "./user";
 
 // Represents the data structure within a Firestore 'applications' document
 export interface ApplicationData {
@@ -14,4 +15,8 @@ export interface ApplicationData {
 // Includes the document ID, useful for your application's state
 export interface Application extends ApplicationData {
   id: string;
+}
+
+export interface ApplicationWithUser extends Application {
+  user: UserAccount;
 }
