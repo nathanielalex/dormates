@@ -28,80 +28,115 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
   Users,
   PlusCircle,
-  Settings,
-  LogOut,
-  User as UserIcon,
-  LayoutGrid,
   MoreHorizontal,
   ArrowLeft,
 } from "lucide-react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+// import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
+import { GroupWithMembersAndProperty } from "@/types/group";
+import { fetchGroupAndMembersByCreatorId } from "@/firebase/services/group";
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "sonner";
+import { Loading } from "@/components/Loading";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
-interface Member {
-  id: number;
-  name: string;
-  avatarUrl: string;
-}
+// interface Member {
+//   id: number;
+//   name: string;
+//   avatarUrl: string;
+// }
 
-interface Group {
-  id: number;
-  unitName: string;
-  unitDescription: string;
-  totalSpots: number;
-  currentMembers: Member[];
-  preferences: string[];
-}
+// interface Group {
+//   id: number;
+//   unitName: string;
+//   unitDescription: string;
+//   totalSpots: number;
+//   currentMembers: Member[];
+//   preferences: string[];
+// }
 
-const mockGroups: Group[] = [
-  {
-    id: 1,
-    unitName: "Group for 123 University Ave, Apt 2B",
-    unitDescription: "3 Bedroom / 2 Bath Apartment",
-    totalSpots: 3,
-    currentMembers: [
-      {
-        id: 101,
-        name: "Nathaniel (You)",
-        avatarUrl: "/placeholder-my-avatar.jpg",
-      },
-      { id: 102, name: "Emily Carter", avatarUrl: "/placeholder-avatar-5.jpg" },
-    ],
-    preferences: ["Clean", "Studious", "Non-smoker", "Quiet Hours"],
-  },
-  {
-    id: 2,
-    unitName: "Starting group for The Hub Apartments",
-    unitDescription: "4 Bedroom / 4 Bath Townhouse",
-    totalSpots: 4,
-    currentMembers: [
-      {
-        id: 101,
-        name: "Nathaniel (You)",
-        avatarUrl: "/placeholder-my-avatar.jpg",
-      },
-    ],
-    preferences: ["Social", "Pet Friendly", "Clean", "Night Owl"],
-  },
-];
+// const mockGroups: Group[] = [
+//   {
+//     id: 1,
+//     unitName: "Group for 123 University Ave, Apt 2B",
+//     unitDescription: "3 Bedroom / 2 Bath Apartment",
+//     totalSpots: 3,
+//     currentMembers: [
+//       {
+//         id: 101,
+//         name: "Nathaniel (You)",
+//         avatarUrl: "/placeholder-my-avatar.jpg",
+//       },
+//       { id: 102, name: "Emily Carter", avatarUrl: "/placeholder-avatar-5.jpg" },
+//     ],
+//     preferences: ["Clean", "Studious", "Non-smoker", "Quiet Hours"],
+//   },
+//   {
+//     id: 2,
+//     unitName: "Starting group for The Hub Apartments",
+//     unitDescription: "4 Bedroom / 4 Bath Townhouse",
+//     totalSpots: 4,
+//     currentMembers: [
+//       {
+//         id: 101,
+//         name: "Nathaniel (You)",
+//         avatarUrl: "/placeholder-my-avatar.jpg",
+//       },
+//     ],
+//     preferences: ["Social", "Pet Friendly", "Clean", "Night Owl"],
+//   },
+// ];
 
-const user = {
-  name: "Nathaniel",
-  avatarUrl: "/placeholder-my-avatar.jpg",
-};
+// const user = {
+//   name: "Nathaniel",
+//   avatarUrl: "/placeholder-my-avatar.jpg",
+// };
 // --- END MOCK DATA ---
 
 const MyGroupsPage: NextPage = () => {
-  const router = useRouter();
-  const [groups, setGroups] = useState(mockGroups);
+  // const router = useRouter();
+  const { user } = useAuth();
+  // const [groupMockData, setGroupMockData] = useState(mockGroups);
+
+  const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    async function loadGroup() {
+
+      if(!user) {
+        console.log("you must sign in first")
+        return
+      }
+
+      try {
+        setLoading(true);
+        const groupData = await fetchGroupAndMembersByCreatorId(user?.uid);
+        setGroups(groupData);
+        console.log(groupData);
+        setError(null);
+      } catch (err) {
+        const message = `Failed to fetch group: ${err}`;
+        console.error(message);
+        toast("Failed to fetch group data.");
+        setError(message);
+        setGroups([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadGroup();
+  }, [user]);
+
+  if (loading) return <Loading message="Loading group data..."/>;
 
   return (
     <div className="bg-muted/40 min-h-screen">
@@ -123,23 +158,26 @@ const MyGroupsPage: NextPage = () => {
               roommates.
             </p>
           </div>
-          <Link href="/listing/roommate">
+          {/* <Link href="/listing/roommate">
             <Button>
-            <PlusCircle className="mr-2 h-4 w-4" /> Create a New Group
-          </Button>
-          </Link>
-
+              <PlusCircle className="mr-2 h-4 w-4" /> Create a New Group
+            </Button>
+          </Link> */}
         </div>
 
         {groups.length > 0 ? (
           <div className="grid gap-6 md:grid-cols-2">
             {groups.map((group) => {
-              const spotsLeft = group.totalSpots - group.currentMembers.length;
+              const spotsLeft = group.maxSize - group.currentSize;
               return (
                 <Card key={group.id} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle className="text-lg">{group.unitName}</CardTitle>
-                    <CardDescription>{group.unitDescription}</CardDescription>
+                    <CardTitle className="text-lg">
+                      {group.property.title}
+                    </CardTitle>
+                    <CardDescription>
+                      {group.property.description}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="flex-1 space-y-4">
                     <div>
@@ -157,26 +195,25 @@ const MyGroupsPage: NextPage = () => {
                     <Separator />
                     <div>
                       <h4 className="text-sm font-semibold mb-2">
-                        Current Members ({group.currentMembers.length}/
-                        {group.totalSpots})
+                        Current Members ({group.currentSize}/{group.maxSize})
                       </h4>
                       <div className="flex items-center -space-x-2">
                         <TooltipProvider>
-                          {group.currentMembers.map((member) => (
-                            <Tooltip key={member.id}>
+                          {group.members.map((member) => (
+                            <Tooltip key={member.userId}>
                               <TooltipTrigger>
                                 <Avatar className="border-2 border-background">
                                   <AvatarImage
-                                    src={member.avatarUrl}
-                                    alt={member.name}
+                                    src={member.user.profilePictureUrl}
+                                    alt={member.user.name}
                                   />
                                   <AvatarFallback>
-                                    {member.name.charAt(0)}
+                                    {member.user.name.charAt(0)}
                                   </AvatarFallback>
                                 </Avatar>
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p>{member.name}</p>
+                                <p>{member.user.name}</p>
                               </TooltipContent>
                             </Tooltip>
                           ))}
@@ -189,19 +226,26 @@ const MyGroupsPage: NextPage = () => {
                         Looking for someone who is...
                       </h4>
                       <div className="flex flex-wrap gap-2">
-                        {group.preferences.map((pref) => (
+                        {/* {group.preferences.map((pref) => (
                           <Badge key={pref} variant="secondary">
                             {pref}
                           </Badge>
-                        ))}
+                        ))} */}
+                        <Badge variant="secondary">
+                          {group.preferences.gender}
+                        </Badge>
+                        <Badge variant="secondary">
+                          {group.preferences.pets}
+                        </Badge>
+                        <Badge variant="secondary">
+                          {group.preferences.smoking}
+                        </Badge>
                       </div>
                     </div>
                   </CardContent>
                   <CardFooter className="bg-muted/50 p-4 flex justify-between items-center">
-                    <Link href="/listing/match">
-                      <Button>
-                        Check Interested Users
-                      </Button>
+                    <Link href="/listing/roommate">
+                      <Button>Check Interested Users</Button>
                     </Link>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -228,7 +272,7 @@ const MyGroupsPage: NextPage = () => {
           <div className="text-center py-20 bg-card rounded-lg border">
             <Users className="mx-auto h-12 w-12 text-muted-foreground" />
             <h3 className="mt-4 text-lg font-semibold">
-              You're not part of any groups yet
+              You&apos;re not part of any groups yet
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Create or join a group to find your perfect roommates.

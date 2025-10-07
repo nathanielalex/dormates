@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { use, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
@@ -33,6 +33,8 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { useState } from "react";
+import { GroupWithMembers } from "@/types/group";
+import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface RoommateProfile {
@@ -159,7 +161,12 @@ export default function ListingMatchPage() {
         {/* Main Content Area */}
         <main className="flex-1 flex flex-col items-center justify-center p-4 px-6">
           <div className="w-full max-w-sm">
-            <Button variant="ghost" size="sm" className="mb-4 -ml-2" onClick={() => router.back()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mb-4 -ml-2"
+              onClick={() => router.back()}
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back
             </Button>
@@ -191,10 +198,12 @@ export default function ListingMatchPage() {
                       </p>
                       <div className="flex items-center space-x-3 text-xs mt-1 text-foreground/80">
                         <span className="flex items-center gap-1">
-                          <BedDouble className="h-3 w-3" /> {currentListing.bedrooms} beds
+                          <BedDouble className="h-3 w-3" />{" "}
+                          {currentListing.bedrooms} beds
                         </span>
                         <span className="flex items-center gap-1">
-                          <Bath className="h-3 w-3" /> {currentListing.bathrooms} baths
+                          <Bath className="h-3 w-3" />{" "}
+                          {currentListing.bathrooms} baths
                         </span>
                       </div>
                     </div>
@@ -240,7 +249,11 @@ export default function ListingMatchPage() {
 
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {currentListing.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="text-xs px-2 py-0.5">
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="text-xs px-2 py-0.5"
+                        >
                           {tag}
                         </Badge>
                       ))}

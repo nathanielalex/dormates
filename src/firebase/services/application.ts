@@ -105,18 +105,10 @@ export async function fetchApplicationsForOwner(
   }));
 }
 
-/**
- * Fetches all applications for a specific property listing.
- * @param propertyId The ID of the property.
- * @returns A promise that resolves to an array of Application objects.
- */
-export async function fetchApplicationsForProperty(
-  propertyId: string
+export async function fetchApplicationsForGroup(
+  groupId: string
 ): Promise<Application[]> {
-  const q = query(
-    applicationsCollection,
-    where("propertyId", "==", propertyId)
-  );
+  const q = query(applicationsCollection, where("groupId", "==", groupId));
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return [];
