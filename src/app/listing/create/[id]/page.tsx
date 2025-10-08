@@ -281,7 +281,7 @@ export default function CreateListingPage({
   }
 
   return (
-    <div className="bg-muted/40 min-h-screen">
+    <div className="bg-muted/5 min-h-screen">
       {/* Header */}
       <Navigation />
 

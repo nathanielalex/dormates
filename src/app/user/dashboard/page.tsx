@@ -161,7 +161,7 @@ const UserDashboardPage: NextPage = ({
   }));
 
   return (
-    <div className="bg-muted/40 min-h-screen">
+    <div className="bg-muted/5 min-h-screen">
       {/* Navigation component should also use `useAuth` to display the user's avatar */}
       <Navigation />
 

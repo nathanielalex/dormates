@@ -292,7 +292,7 @@ const SavedListingsPage: NextPage = () => {
   );
 
   return (
-    <div className="bg-muted/40 min-h-screen">
+    <div className="bg-muted/5 min-h-screen">
       <Navigation />
       <main className="container mx-auto px-4 py-8">
         <Link href="/user/dashboard">

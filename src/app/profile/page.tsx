@@ -144,7 +144,7 @@ const ProfilePage: NextPage = () => {
 
   if (loading) {
     return (
-      <div className="bg-muted/40 min-h-screen flex items-center justify-center">
+      <div className="bg-muted/5 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-lg text-muted-foreground">Loading your profile...</p>
@@ -154,7 +154,7 @@ const ProfilePage: NextPage = () => {
   }
 
   return (
-    <div className="bg-muted/40 min-h-screen">
+    <div className="bg-muted/5 min-h-screen">
       <Navigation />
       <main className="container mx-auto p-4 md:p-6 lg:p-8 max-w-4xl">
         <div className="space-y-6">

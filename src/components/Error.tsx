@@ -22,7 +22,7 @@ const ErrorPageComponent: React.FC<ErrorPageProps> = ({
   message = "We can't seem to find the page you're looking for.",
 }) => {
   return (
-    <div className="bg-muted/40 min-h-screen flex items-center justify-center p-4">
+    <div className="bg-muted/5 min-h-screen flex items-center justify-center p-4">
       <Card className="w-full max-w-md text-center shadow-lg animate-fade-in">
         <CardHeader>
           <div className="mx-auto bg-destructive/10 rounded-full p-4 w-fit">

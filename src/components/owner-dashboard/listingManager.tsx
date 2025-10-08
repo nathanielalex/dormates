@@ -228,7 +228,7 @@ export function ListingsManager() {
                 )}
               </div>
 
-              <div className="flex border-t bg-muted/50">
+              <div className="flex border-t bg-muted/10">
                 <button
                   onClick={() => {
                     setEditingListing(listing);

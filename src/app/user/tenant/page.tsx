@@ -139,7 +139,7 @@ const MyGroupsPage: NextPage = () => {
   if (loading) return <Loading message="Loading group data..."/>;
 
   return (
-    <div className="bg-muted/40 min-h-screen">
+    <div className="bg-muted/5 min-h-screen">
       <Navigation />
 
       <main className="container mx-auto px-4 py-8">
@@ -243,7 +243,7 @@ const MyGroupsPage: NextPage = () => {
                       </div>
                     </div>
                   </CardContent>
-                  <CardFooter className="bg-muted/50 p-4 flex justify-between items-center">
+                  <CardFooter className="bg-muted/5 p-4 flex justify-between items-center">
                     <Link href={`/listing/roommate/${group.id}`}>
                       <Button>Check Interested Users</Button>
                     </Link>

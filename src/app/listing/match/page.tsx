@@ -155,7 +155,7 @@ export default function ListingMatchPage() {
 
   return (
     <>
-      <div className="bg-muted/40 text-foreground flex flex-col h-screen overflow-hidden">
+      <div className="bg-muted/5 text-foreground flex flex-col h-screen overflow-hidden">
         <Navigation />
 
         {/* Main Content Area */}
