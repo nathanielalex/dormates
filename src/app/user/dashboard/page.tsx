@@ -171,38 +171,88 @@ const UserDashboardPage: NextPage = ({
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
-          {/* Left Column (Student Specific) */}
-          <div className="lg:col-span-1 space-y-3">
+          <div className="lg:col-span-2 space-y-3">
             <Card>
               <CardHeader className="">
-                <CardTitle>Get Started</CardTitle>
-                <CardDescription>
-                  Ready to find what you&apos;re looking for?
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="h-[180px] rounded-lg overflow-hidden border">
-                  <MapView
-                    listings={listings.slice(0, 8).map((p) => ({
-                      id: p.id,
-                      title: p.title || "Listing",
-                      price: p.rent?.amount ?? 0,
-                      coordinates: [
-                        p.geoLocation.coordinates[1],
-                        p.geoLocation.coordinates[0],
-                      ],
-                    }))}
-                    hoveredListingId={null}
-                  />
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <CardTitle className="text-lg">Explore Housing</CardTitle>
+                    <CardDescription className="text-xs">Browse available properties on the map</CardDescription>
+                  </div>
+                  <Link href="/housing/search" className="w-1/2">
+                    <Button size="lg" className="w-full text-base font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-r from-primary to-primary/80">
+                      <SearchIcon className="h-5 w-5 mr-2" />
+                      Start Your Advanced Search
+                    </Button>
+                  </Link>
                 </div>
-                <Link href="/housing/search">
-                  <Button className="w-full">
-                    <SearchIcon name="search" className="h-4 w-4 mr-2" />
-                    Go to Search Page
-                  </Button>
-                </Link>
+              </CardHeader>
+              <CardContent className="">
+                {listingsLoading ? (
+                  <p className="text-sm text-muted-foreground">
+                    Loading listings...
+                  </p>
+                ) : listingCards.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No listings available yet. Check back soon!
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="h-[280px] rounded-lg overflow-hidden border">
+                      <MapView
+                        listings={listings.map((p) => ({
+                          id: p.id,
+                          title: p.title || "Listing",
+                          price: p.rent?.amount ?? 0,
+                          coordinates: [
+                            p.geoLocation.coordinates[1],
+                            p.geoLocation.coordinates[0],
+                          ],
+                        }))}
+                        hoveredListingId={null}
+                      />
+                    </div>
+                    <div className="space-y-2 max-h-[340px] overflow-y-auto pr-2">
+                      {listingCards.map((listing) => (
+                        <Link key={listing.id} href="/housing/search">
+                          <div className="flex items-center gap-3 p-2 rounded-lg border-2 hover:border-primary transition-colors cursor-pointer bg-card hover:shadow-md">
+                            <Image
+                              src={listing.imageUrl}
+                              alt={listing.title}
+                              width={70}
+                              height={70}
+                              className="rounded-md object-cover shrink-0"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-sm truncate">{listing.title}</p>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <p className="text-xs text-muted-foreground font-medium">
+                                  {listing.price
+                                    ? `$${listing.price.toLocaleString()}/${listing.rentPeriod}`
+                                    : "Price upon request"}
+                                </p>
+                                {listing.city && (
+                                  <>
+                                    <span className="text-muted-foreground">•</span>
+                                    <p className="text-xs text-muted-foreground">
+                                      {listing.city}
+                                    </p>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
+          </div>
+
+          {/* Right Column (Student Specific) */}
+          <div className="lg:col-span-1 space-y-3">
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
@@ -272,62 +322,6 @@ const UserDashboardPage: NextPage = ({
                 ))}
               </CardContent>
             </Card>
-          </div>
-
-          <div className="lg:col-span-2 space-y-1">
-            <Card>
-              <CardHeader className="">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-lg">New Listings</CardTitle>
-                    <CardDescription className="text-xs">Fresh properties added by owners</CardDescription>
-                  </div>
-                  <Link href="/housing/search">
-                    <Button variant="outline" size="sm">View All</Button>
-                  </Link>
-                </div>
-              </CardHeader>
-              <CardContent className="">
-                {listingsLoading ? (
-                  <p className="text-sm text-muted-foreground">
-                    Loading listings...
-                  </p>
-                ) : listingCards.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No listings available yet. Check back soon!
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {listingCards.map((listing) => (
-                      <Link key={listing.id} href="/housing/search">
-                        <div className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer mb-3">
-                          <Image
-                            src={listing.imageUrl}
-                            alt={listing.title}
-                            width={100}
-                            height={100}
-                            className="rounded-md object-cover shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm truncate">{listing.title}</p>
-                            <p className="text-sm text-muted-foreground font-medium">
-                              {listing.price
-                                ? `$${listing.price.toLocaleString()}/${listing.rentPeriod}`
-                                : "Price upon request"}
-                            </p>
-                            {listing.city && (
-                              <p className="text-xs text-muted-foreground">
-                                {listing.city}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
 
             <Card>
               <CardHeader className="">
@@ -374,8 +368,6 @@ const UserDashboardPage: NextPage = ({
                 )}
               </CardContent>
             </Card>
-
-            {/* The "My Tenants" card is removed from the student dashboard as it's owner-specific */}
           </div>
         </div>
       </main>

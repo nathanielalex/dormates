@@ -61,11 +61,11 @@ export default function Navigation({
 
           {/* Search Bar */}
           {showSearch && (
-            <div className="hidden md:flex flex-1 max-w-lg items-center relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <div className="hidden md:flex flex-1 max-w-2xl items-center relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 text-primary" />
               <Input
                 placeholder={searchPlaceholder}
-                className="pl-10"
+                className="pl-14 h-12 text-base shadow-sm border-2 border-muted hover:border-primary/50 focus:border-primary transition-colors"
                 onChange={(e) => onSearchChange?.(e.target.value)}
               />
             </div>
