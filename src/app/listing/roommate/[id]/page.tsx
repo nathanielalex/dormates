@@ -28,6 +28,7 @@ import {
 import { DocumentReference } from "firebase/firestore";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { createChatRoom } from "@/firebase/services/chat";
 
 // --- TYPE DEFINITION & MOCK DATA ---
 interface RoommateProfile {
@@ -122,12 +123,13 @@ export default function ButtonMatchPage({
 
   const currentProfile = applications[currentIndex];
 
-  const handleAccept = async (applicationId: string, accept: boolean) => {
+  const handleAccept = async (applicationId: string, accept: boolean, applicantId: string) => {
     setLoading(true);
     setError(null);
     try {
       if (accept) {
         await updateApplicationStatus(applicationId, "accepted");
+        await createChatRoom(user.uid, applicantId)
       } else {
         await updateApplicationStatus(applicationId, "rejected");
       }
@@ -147,11 +149,11 @@ export default function ButtonMatchPage({
 
     // Simulate a match on 1/3 of "like" clicks for demo purposes
     if (decision === "like") {
-      handleAccept(profile.id, true);
+      handleAccept(profile.id, true, profile.applicantId);
       setLastMatchedProfile(profile);
       setIsMatch(true);
     } else {
-        handleAccept(profile.id, false)
+        handleAccept(profile.id, false, profile.applicantId)
     }
 
     // Move to the next profile
