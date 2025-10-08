@@ -5,7 +5,7 @@ import { NextPage } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // Context & Hooks
 import { useAuth } from "@/context/AuthContext"; // Assuming AppUser is exported from AuthContext
@@ -20,10 +20,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-import { Search, SearchIcon, UserIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import Navigation from "@/components/ui/nav";
-import { Input } from "@/components/ui/input";
+import { getAllProperties } from "@/firebase/services/property";
+import type { Property } from "@/types/property";
 
 interface Member {
   id: number;
@@ -45,15 +45,6 @@ const recentMatches = [
   { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
   { id: 2, name: "David", avatarUrl: "/david.jpg" },
   { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
-];
-
-const savedListings = [
-  {
-    id: 1,
-    title: "Modern Downtown Loft",
-    price: 1200,
-    imageUrl: "/placeholder-1.jpg",
-  },
 ];
 
 interface NavigationProps {
@@ -111,6 +102,8 @@ const UserDashboardPage: NextPage = ({
 }: NavigationProps) => {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const [listings, setListings] = useState<Property[]>([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
 
   useEffect(() => {
     if (!loading) {
@@ -123,6 +116,43 @@ const UserDashboardPage: NextPage = ({
     }
   }, [user, loading, router]);
 
+  useEffect(() => {
+    const fetchListings = async () => {
+      try {
+        const allProperties = await getAllProperties();
+        const available = allProperties.filter((property) => property.isAvailable);
+
+        const sorted = available.sort((a, b) => {
+          const getTime = (value: Property["createdAt"]) => {
+            if (!value) return 0;
+            if (value instanceof Date) {
+              return value.getTime();
+            }
+            if (typeof value === "object" && "toDate" in value) {
+              try {
+                return (value as { toDate: () => Date }).toDate().getTime();
+              } catch (error) {
+                console.error("Failed to convert timestamp", error);
+                return 0;
+              }
+            }
+            return 0;
+          };
+
+          return getTime(b.createdAt) - getTime(a.createdAt);
+        });
+
+        setListings(sorted.slice(0, 4));
+      } catch (error) {
+        console.error("Error fetching listings: ", error);
+      } finally {
+        setListingsLoading(false);
+      }
+    };
+
+    fetchListings();
+  }, []);
+
   // Show a loading screen while user data is being fetched or if the user is an owner being redirected
   if (loading || !user || user.role === "owner") {
     return (
@@ -134,9 +164,14 @@ const UserDashboardPage: NextPage = ({
 
   // Ensure user.name and user.profilePictureUrl are available for display
   const userName = user.name || user.email?.split("@")[0] || "User"; // Fallback name
-  const userProfilePicture =
-    user.profilePictureUrl || "/placeholder-avatar.jpg"; // Fallback avatar
-  const profileCompletion = (user as any).profileCompletion || 0; // Assuming profileCompletion is on the user object, default to 0
+  const listingCards = listings.map((listing) => ({
+    id: listing.id,
+    title: listing.title,
+    price: listing.rent?.amount,
+    imageUrl: listing.photos?.[0] || "/placeholder-1.jpg",
+    rentPeriod: listing.rent?.period ?? "month",
+    city: listing.address?.city,
+  }));
 
   return (
     <div className="bg-muted/40 min-h-screen">
@@ -242,32 +277,51 @@ const UserDashboardPage: NextPage = ({
           <div className="lg:col-span-1 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Saved Listings</CardTitle>
-                <CardDescription>The places you&apos;ve saved.</CardDescription>
+                <CardTitle>New Listings</CardTitle>
+                <CardDescription>Fresh properties added by owners.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {savedListings.map((listing) => (
-                  <div key={listing.id} className="flex items-center gap-4">
-                    <Image
-                      src={listing.imageUrl}
-                      alt={listing.title}
-                      width={80}
-                      height={80}
-                      className="rounded-md object-cover"
-                    />
-                    <div>
-                      <p className="font-semibold">{listing.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        ${listing.price}/month
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                <Link href="/user/application">
-                  <Button variant="outline" className="w-full">
-                    View All Saved
-                  </Button>
-                </Link>
+                {listingsLoading ? (
+                  <p className="text-sm text-muted-foreground">
+                    Loading listings...
+                  </p>
+                ) : listingCards.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No listings available yet. Check back soon!
+                  </p>
+                ) : (
+                  <>
+                    {listingCards.map((listing) => (
+                      <div key={listing.id} className="flex items-center gap-4">
+                        <Image
+                          src={listing.imageUrl}
+                          alt={listing.title}
+                          width={80}
+                          height={80}
+                          className="rounded-md object-cover"
+                        />
+                        <div>
+                          <p className="font-semibold">{listing.title}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {listing.price
+                              ? `$${listing.price.toLocaleString()}/${listing.rentPeriod}`
+                              : "Price upon request"}
+                          </p>
+                          {listing.city && (
+                            <p className="text-xs text-muted-foreground">
+                              {listing.city}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <Link href="/housing/search">
+                      <Button variant="outline" className="w-full">
+                        Explore Listings
+                      </Button>
+                    </Link>
+                  </>
+                )}
               </CardContent>
             </Card>
 

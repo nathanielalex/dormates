@@ -7,6 +7,7 @@ export interface UserBase {
   name: string;
   createdAt: Timestamp;
   profilePictureUrl?: string; // Optional field
+  linkedUserIds?: string[]; // Matched users the account can chat with
 }
 
 // Interface for student-specific data
@@ -40,4 +41,3 @@ export type UserAccountData = StudentData | OwnerData;
 
 // The final UserAccount type, including the document ID from Firestore
 export type UserAccount = UserAccountData & { id: string };
-

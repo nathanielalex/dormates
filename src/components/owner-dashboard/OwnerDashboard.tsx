@@ -1,24 +1,66 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardHeader } from './dashboardHeader';
 import { DashboardStats } from './dashboardStats';
 import { ListingsManager } from './listingManager';
 import { ApplicationsManager } from './applicationManager';
 import { RentalListing, OwnerDashboardStats, ApplicationRental } from '@/types';
-
-const mockStats: OwnerDashboardStats = {
-  totalListings: 8,
-  activeListings: 5,
-  totalApplications: 23,
-  pendingApplications: 7,
-};
+import { useAuth } from '@/context/AuthContext';
+import { getPropertiesByOwner } from '@/firebase/services/property';
+import { fetchApplicationsForOwner } from '@/firebase/services/application';
 
 export function OwnerDashboard() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'listings' | 'applications'>('listings');
   const [listings, setListings] = useState<RentalListing[]>([]);
   const [applications, setApplications] = useState<ApplicationRental[]>([]);
+  const [stats, setStats] = useState<OwnerDashboardStats>({
+    totalListings: 0,
+    activeListings: 0,
+    totalApplications: 0,
+    pendingApplications: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!user?.uid) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch properties and applications
+        const [properties, ownerApplications] = await Promise.all([
+          getPropertiesByOwner(user.uid),
+          fetchApplicationsForOwner(user.uid),
+        ]);
+
+        // Calculate stats
+        const totalListings = properties.length;
+        const activeListings = properties.filter(p => p.isAvailable).length;
+        const totalApplications = ownerApplications.length;
+        const pendingApplications = ownerApplications.filter(
+          app => app.status === 'pending'
+        ).length;
+
+        setStats({
+          totalListings,
+          activeListings,
+          totalApplications,
+          pendingApplications,
+        });
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, [user?.uid]);
 
   // const handleAddListing = (newListing: Omit<RentalListing, 'id' | 'createdAt' | 'updatedAt'>) => {
   //   const listing: RentalListing = {
@@ -58,9 +100,9 @@ export function OwnerDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader />
-      
+
       <div className="container mx-auto p-4 lg:p-6">
-        <DashboardStats stats={mockStats} />
+        <DashboardStats stats={stats} />
         
         {/* Tab Navigation */}
         <div className="flex border-b mt-8">

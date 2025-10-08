@@ -26,6 +26,13 @@ import Link from "next/link";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 
+export type DormListing = {
+  id: string;
+  title: string;
+  price: number;
+  coordinates: [number, number];
+};
+
 export default function SearchAndFilterPage() {
   const [hoveredListingId, setHoveredListingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,29 +129,34 @@ export default function SearchAndFilterPage() {
     };
 
     return (
-      <div className="space-y-6">
-        <div>
-          <h3 className="font-semibold mb-2">Price Range</h3>
+      <div className="flex items-center gap-6">
+        <div className="flex-1 min-w-[180px] max-w-[220px]">
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+            Price Range
+          </label>
           <Slider
             min={priceBounds[0]}
             max={priceBounds[1]}
             step={50}
             value={priceRange}
             onValueChange={(v) => setPriceRange(v as [number, number])}
+            className="mb-1"
           />
-          <div className="flex justify-between text-sm text-muted-foreground mt-1">
+          <div className="flex justify-between text-[10px] text-muted-foreground">
             <span>${priceRange[0]}</span>
             <span>${priceRange[1]}+</span>
           </div>
         </div>
 
-        <div>
-          <h3 className="font-semibold mb-2">Property Type</h3>
+        <div className="min-w-[130px]">
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+            Type
+          </label>
           <Select
             value={propertyType}
             onValueChange={(v) => setPropertyType(v)}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-9 text-xs">
               <SelectValue placeholder="Any" />
             </SelectTrigger>
             <SelectContent>
@@ -156,17 +168,20 @@ export default function SearchAndFilterPage() {
           </Select>
         </div>
 
-        <div>
-          <h3 className="font-semibold mb-2">Amenities</h3>
-          <div className="flex flex-row gap-4 flex-wrap">
+        <div className="flex-1 min-w-[200px]">
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+            Amenities
+          </label>
+          <div className="flex items-center gap-4">
             {amenitiesList.map((a) => (
-              <div key={a} className="flex items-center space-x-2">
+              <div key={a} className="flex items-center space-x-1.5">
                 <Checkbox
                   id={a}
                   checked={selectedAmenities.includes(a)}
                   onCheckedChange={() => handleAmenityToggle(a)}
+                  className="h-3.5 w-3.5"
                 />
-                <label htmlFor={a} className="text-sm font-medium capitalize">
+                <label htmlFor={a} className="text-xs capitalize cursor-pointer">
                   {a}
                 </label>
               </div>
@@ -175,8 +190,8 @@ export default function SearchAndFilterPage() {
         </div>
 
         <Button
-          className="w-full"
-          variant="secondary"
+          className="h-9 px-4 text-xs"
+          variant="outline"
           onClick={() => {
             setSearchQuery("");
             setPropertyType("any");
@@ -184,118 +199,233 @@ export default function SearchAndFilterPage() {
             setPriceRange(priceBounds);
           }}
         >
-          Reset Filters
+          Reset
         </Button>
       </div>
     );
   };
 
   return (
-    <div className="bg-background text-foreground flex flex-col h-screen">
-      {/* Header with Search Bar */}
+    <div className="flex h-screen flex-col bg-muted/20 text-foreground overflow-hidden">
       <Navigation
         showSearch={true}
         searchPlaceholder="Search by University, City, or Address..."
         onSearchChange={setSearchQuery}
       />
 
-      <Link href="/user/dashboard">
-        <Button variant="ghost" size="sm" className="mb-4 -ml-2">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back
-        </Button>
-      </Link>
+      {/* Filters Bar */}
+      <div className="border-b bg-background">
+        <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <Link href="/user/dashboard">
+              <Button variant="ghost" size="sm" className="shrink-0">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Back
+              </Button>
+            </Link>
 
-      {/* Main Layout */}
-      <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        {/* Sidebar (Filters & Listings) */}
-        <aside className="w-full lg:w-[450px] xl:w-[550px] border-r flex flex-col">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="text-xl font-bold">Search Results</h2>
+            {/* Desktop Filters */}
+            <div className="hidden flex-1 lg:block">
+              <Filters />
+            </div>
+
+            {/* Mobile Filter Button */}
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="outline" className="lg:hidden">
+                <Button variant="outline" className="ml-auto lg:hidden">
                   <SlidersHorizontal className="mr-2 h-4 w-4" /> Filters
                 </Button>
               </SheetTrigger>
-              <SheetContent>
+              <SheetContent side="right" className="w-full sm:max-w-md">
                 <SheetHeader>
-                  <SheetTitle>Filter Listings</SheetTitle>
+                  <SheetTitle>Refine Your Search</SheetTitle>
                 </SheetHeader>
-                <div className="p-4">
+                <div className="mt-6 space-y-6">
                   <Filters />
                 </div>
               </SheetContent>
             </Sheet>
           </div>
+        </div>
+      </div>
 
-          {/* Filters (desktop) */}
-          <div className="p-4 border-b hidden lg:block">
-            <Filters />
+      <main className="flex-1 overflow-hidden">
+        <div className="mx-auto flex h-full w-full flex-col px-4 pb-4 pt-4 sm:px-6 lg:px-8">
+
+          {/* Mobile map - shows on smaller screens */}
+          <div className="mb-4 lg:hidden">
+            <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
+              <div className="h-[280px]">
+                <MapView
+                  listings={filteredProperties.map((p) => ({
+                    id: p.id,
+                    title: p.title || "Listing",
+                    price: p.rent?.amount ?? 0,
+                    coordinates: [
+                      p.geoLocation.coordinates[1],
+                      p.geoLocation.coordinates[0],
+                    ],
+                  }))}
+                  hoveredListingId={hoveredListingId}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Property listings */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {loading ? (
-              <p>Loading properties...</p>
-            ) : filteredProperties.length === 0 ? (
-              <p>No properties found.</p>
-            ) : (
-              filteredProperties.map((property) => (
-                <Link key={property.id} href={`/housing/${property.id}`}>
-                  <Card
-                    className="overflow-hidden cursor-pointer transition-all hover:shadow-lg"
-                    onMouseEnter={() => setHoveredListingId(property.id)}
-                    onMouseLeave={() => setHoveredListingId(null)}
-                  >
-                    <div className="flex">
-                      <div className="w-1/3">
-                        <img
-                          src={property.photos?.[0] || "/room.jpg"}
-                          alt={property.title}
-                          width={150}
-                          height={150}
-                          className="object-cover h-full w-full"
-                        />
-                      </div>
-                      <div className="w-2/3 p-4">
-                        <h3 className="font-bold text-lg">{property.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          {property.address.street}, {property.address.city}
-                        </p>
-                        <div className="flex items-center space-x-4 text-sm mt-2">
-                          <span>{property.totalRooms} bed</span>
-                          <span>{property.totalBathrooms} bath</span>
-                        </div>
-                        <p className="text-lg font-semibold text-primary mt-2">
-                          ${property.rent.amount}
-                          <span className="text-sm font-normal text-muted-foreground">
-                            /{property.rent.period}
-                          </span>
-                        </p>
-                      </div>
+          {/* Main layout: 40% left (listings) / 60% right (map) */}
+          <div className="flex flex-1 gap-3 overflow-hidden">
+            {/* Left side: Listings - 40% width */}
+            <div className="flex w-full flex-col overflow-hidden lg:w-[40%]">
+              {/* Listings Section - Scrollable */}
+              <div className="flex flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-sm">
+                <div className="border-b px-3 py-2">
+                  <p className="text-sm font-semibold text-foreground">
+                    {loading
+                      ? "Loading listings..."
+                      : `${filteredProperties.length} place${
+                          filteredProperties.length === 1 ? "" : "s"
+                        } found`}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedAmenities.length > 0
+                      ? `Matching ${selectedAmenities.length} amenit${
+                          selectedAmenities.length > 1 ? "ies" : "y"
+                        }.`
+                      : searchQuery
+                      ? `Results for "${searchQuery}".`
+                      : "Sorted by relevance. Adjust filters to refine."}
+                  </p>
+                </div>
+
+                <div className="flex-1 space-y-4 overflow-y-auto p-3">
+                  {loading ? (
+                    <p className="text-sm text-muted-foreground">Loading properties...</p>
+                  ) : filteredProperties.length === 0 ? (
+                    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                      No properties match your current filters.
                     </div>
-                  </Card>
-                </Link>
-              ))
-            )}
-          </div>
-        </aside>
+                  ) : (
+                    filteredProperties.map((property) => {
+                      const rentAmount = property.rent?.amount ?? 0;
+                      const rentPeriod = property.rent?.period ?? "month";
+                      const propertyTypeLabel = property.propertyType || "Listing";
+                      const amenitiesPreview = property.amenities?.slice(0, 3) ?? [];
+                      const remainingAmenities = Math.max(
+                        (property.amenities?.length ?? 0) - amenitiesPreview.length,
+                        0
+                      );
 
-        {/* Map Section */}
-        <section className="flex-1 h-full hidden lg:block">
-          <MapView
-            listings={filteredProperties.map((p) => ({
-              id: p.id,
-              title: p.title,
-              coordinates: [
-                p.geoLocation.coordinates[1],
-                p.geoLocation.coordinates[0],
-              ],
-            }))}
-            hoveredListingId={hoveredListingId}
-          />
-        </section>
+                      return (
+                        <Link key={property.id} href={`/housing/${property.id}`}>
+                          <Card
+                            className="group overflow-hidden border-muted/40 bg-background transition-all hover:border-primary/50 hover:shadow-lg"
+                            onMouseEnter={() => setHoveredListingId(property.id)}
+                            onMouseLeave={() => setHoveredListingId(null)}
+                          >
+                            <div className="flex flex-col gap-2.5 p-3">
+                              {/* Property Image */}
+                              <div className="relative h-40 w-full overflow-hidden rounded-lg">
+                                <img
+                                  src={property.photos?.[0] || "/room.jpg"}
+                                  alt={property.title || "Property"}
+                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium capitalize text-foreground shadow-sm">
+                                  {propertyTypeLabel}
+                                </span>
+                                {property.isAvailable && (
+                                  <span className="absolute right-2 top-2 rounded-full bg-green-500/90 px-2.5 py-0.5 text-xs font-medium text-white shadow-sm">
+                                    Available
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Property Details */}
+                              <div className="flex flex-col gap-1.5">
+                                {/* Title and Price */}
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="flex-1 text-base font-semibold leading-tight text-foreground">
+                                    {property.title}
+                                  </h3>
+                                  <div className="text-right">
+                                    <p className="text-base font-bold text-primary">
+                                      ${rentAmount.toLocaleString()}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground">/{rentPeriod}</p>
+                                  </div>
+                                </div>
+
+                                {/* Address */}
+                                <p className="text-xs text-muted-foreground">
+                                  {property.address?.street}, {property.address?.city}
+                                </p>
+
+                                {/* Bed/Bath Info */}
+                                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                  {property.totalRooms && (
+                                    <span className="flex items-center gap-1">
+                                      {property.totalRooms} bed{property.totalRooms > 1 ? 's' : ''}
+                                    </span>
+                                  )}
+                                  {property.totalBathrooms && (
+                                    <span className="flex items-center gap-1">
+                                      {property.totalBathrooms} bath{property.totalBathrooms > 1 ? 's' : ''}
+                                    </span>
+                                  )}
+                                  {property.size && (
+                                    <span className="flex items-center gap-1">
+                                      {property.size}m²
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Amenities */}
+                                {amenitiesPreview.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {amenitiesPreview.map((amenity) => (
+                                      <span
+                                        key={`${property.id}-${amenity}`}
+                                        className="rounded-full bg-muted px-2 py-0.5 text-[10px] capitalize text-muted-foreground"
+                                      >
+                                        {amenity}
+                                      </span>
+                                    ))}
+                                    {remainingAmenities > 0 && (
+                                      <span className="text-[10px] font-medium text-primary">
+                                        +{remainingAmenities} more
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </Card>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right side: Map - 60% width, Desktop only */}
+            <div className="hidden flex-1 lg:block lg:w-[60%]">
+              <div className="h-full overflow-hidden rounded-xl border bg-background shadow-sm">
+                <MapView
+                  listings={filteredProperties.map((p) => ({
+                    id: p.id,
+                    title: p.title || "Listing",
+                    price: p.rent?.amount ?? 0,
+                    coordinates: [
+                      p.geoLocation.coordinates[1],
+                      p.geoLocation.coordinates[0],
+                    ],
+                  }))}
+                  hoveredListingId={hoveredListingId}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );

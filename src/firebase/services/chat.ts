@@ -15,6 +15,7 @@ import {
   writeBatch,
   Timestamp,
   increment,
+  arrayUnion,
   Unsubscribe,
   updateDoc,
 } from "firebase/firestore";
@@ -40,27 +41,44 @@ export async function createChatRoom(
   userId1: string,
   userId2: string
 ): Promise<string> {
+  if (userId1 === userId2) {
+    throw new Error("Cannot create a chat room with the same user ID.");
+  }
+
   const chatId = generateChatId(userId1, userId2);
   const chatDocRef = doc(db, "chats", chatId);
   const docSnap = await getDoc(chatDocRef);
 
-  // If the chat room already exists, do nothing.
-  if (docSnap.exists()) {
-    return chatId;
+  if (!docSnap.exists()) {
+    const newChatData: ChatData = {
+      participantIds: [userId1, userId2],
+      createdAt: Timestamp.now(),
+      unreadMessages: {
+        [userId1]: 0,
+        [userId2]: 0,
+      },
+      // lastMessage is intentionally omitted on creation
+    };
+
+    await setDoc(chatDocRef, newChatData);
   }
 
-  // Create a new chat room document.
-  const newChatData: ChatData = {
-    participantIds: [userId1, userId2],
-    createdAt: Timestamp.now(),
-    unreadMessages: {
-      [userId1]: 0,
-      [userId2]: 0,
-    },
-    // lastMessage is intentionally omitted on creation
-  };
+  const user1Ref = doc(db, "users", userId1);
+  const user2Ref = doc(db, "users", userId2);
 
-  await setDoc(chatDocRef, newChatData);
+  await Promise.all([
+    setDoc(
+      user1Ref,
+      { linkedUserIds: arrayUnion(userId2) },
+      { merge: true }
+    ),
+    setDoc(
+      user2Ref,
+      { linkedUserIds: arrayUnion(userId1) },
+      { merge: true }
+    ),
+  ]);
+
   return chatId;
 }
 

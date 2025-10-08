@@ -1,4 +1,5 @@
 import { put } from "@vercel/blob";
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -19,9 +20,34 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  // request.body is not null here, safe to use
-  const blob = await put(filename, request.body, {
-    access: "public",
-  });
-  return NextResponse.json(blob);
+  const uniqueFilename = `${randomUUID()}-${sanitizeFilename(filename)}`;
+  const contentType = request.headers.get("content-type") ?? undefined;
+
+  try {
+    const fileBuffer = await request.arrayBuffer();
+
+    if (fileBuffer.byteLength === 0) {
+      return NextResponse.json(
+        { error: "Uploaded file is empty" },
+        { status: 400 }
+      );
+    }
+
+    const blob = await put(uniqueFilename, fileBuffer, {
+      access: "public",
+      contentType,
+    });
+
+    return NextResponse.json(blob);
+  } catch (error) {
+    console.error("Image upload failed", error);
+    return NextResponse.json(
+      { error: "Failed to upload image" },
+      { status: 500 }
+    );
+  }
+}
+
+function sanitizeFilename(filename: string): string {
+  return filename.replace(/[^a-zA-Z0-9_.-]/g, "_");
 }

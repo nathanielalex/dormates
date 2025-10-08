@@ -1,5 +1,5 @@
 // src/components/owner-dashboard/ListingForm.tsx
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, Plus } from "lucide-react";
 import { PropertyData } from "@/types/property";
 import { Input } from "../ui/input";
@@ -39,6 +39,49 @@ type ListingFormData = Omit<
   "id" | "createdAt" | "ownerId" | "ratings"
 >;
 
+const coordinateInputPattern = /^\s*-?\d*(\.\d*)?\s*$/;
+
+const buildInitialFormData = (initialData?: PropertyData): ListingFormData => ({
+  title: initialData?.title || "",
+  description: initialData?.description || "",
+  address: {
+    street: initialData?.address?.street || "",
+    city: initialData?.address?.city || "",
+    postalCode: initialData?.address?.postalCode || "",
+  },
+  rent: {
+    amount: initialData?.rent?.amount || 0,
+    currency: initialData?.rent?.currency || "USD",
+    period: initialData?.rent?.period || "monthly",
+  },
+  propertyType: initialData?.propertyType || "Apartment",
+  totalRooms: initialData?.totalRooms || 1,
+  totalBathrooms: initialData?.totalBathrooms || 1,
+  size: initialData?.size || 0,
+  maxOccupancy: initialData?.maxOccupancy || 1,
+  amenities: initialData?.amenities || [],
+  photos: initialData?.photos || [],
+  leaseTerms: {
+    minDuration: initialData?.leaseTerms?.minDuration || 6,
+    moveInDate: initialData?.leaseTerms?.moveInDate || new Date(),
+    cancellationPolicy: initialData?.leaseTerms?.cancellationPolicy || "",
+    deposit: initialData?.leaseTerms?.deposit || 0,
+  },
+  rules: {
+    smokingAllowed: initialData?.rules?.smokingAllowed ?? false,
+    petsAllowed: initialData?.rules?.petsAllowed ?? false,
+  },
+  utilitiesIncluded: initialData?.utilitiesIncluded || [],
+  isAvailable: initialData?.isAvailable ?? true,
+  geoLocation: {
+    type: "Point",
+    coordinates: [
+      initialData?.geoLocation?.coordinates?.[0] ?? 0,
+      initialData?.geoLocation?.coordinates?.[1] ?? 0,
+    ],
+  },
+});
+
 interface ListingFormProps {
   initialData?: PropertyData; // Changed from 'listing' for clarity
   onSubmit: (data: ListingFormData) => void;
@@ -53,46 +96,58 @@ export function ListingForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
-  const [formData, setFormData] = useState<ListingFormData>({
-    title: initialData?.title || "",
-    description: initialData?.description || "",
-    address: {
-      street: initialData?.address?.street || "",
-      city: initialData?.address?.city || "",
-      postalCode: initialData?.address?.postalCode || "",
-    },
-    rent: {
-      amount: initialData?.rent?.amount || 0,
-      currency: initialData?.rent?.currency || "USD",
-      period: initialData?.rent?.period || "monthly",
-    },
-    propertyType: initialData?.propertyType || "Apartment",
-    totalRooms: initialData?.totalRooms || 1,
-    totalBathrooms: initialData?.totalBathrooms || 1,
-    size: initialData?.size || 0,
-    maxOccupancy: initialData?.maxOccupancy || 1,
-    amenities: initialData?.amenities || [],
-    photos: initialData?.photos || [], // Assuming you'll add a photo uploader
-    leaseTerms: {
-      minDuration: initialData?.leaseTerms?.minDuration || 6,
-      moveInDate: initialData?.leaseTerms?.moveInDate || new Date(),
-      cancellationPolicy: initialData?.leaseTerms?.cancellationPolicy || "",
-      deposit: initialData?.leaseTerms?.deposit || 0,
-    },
-    rules: {
-      smokingAllowed: initialData?.rules?.smokingAllowed ?? false,
-      petsAllowed: initialData?.rules?.petsAllowed ?? false,
-    },
-    utilitiesIncluded: initialData?.utilitiesIncluded || [],
-    isAvailable: initialData?.isAvailable ?? true,
-    geoLocation: {
-      type: "Point",
-      coordinates: [0, 0],
-    },
-  });
+  const initialFormState = buildInitialFormData(initialData);
+  const [formData, setFormData] = useState<ListingFormData>(initialFormState);
+  const [longitudeInput, setLongitudeInput] = useState<string>(
+    initialFormState.geoLocation.coordinates[0].toString()
+  );
+  const [latitudeInput, setLatitudeInput] = useState<string>(
+    initialFormState.geoLocation.coordinates[1].toString()
+  );
 
   const [newAmenity, setNewAmenity] = useState("");
   const [newUtility, setNewUtility] = useState("");
+
+  useEffect(() => {
+    const nextState = buildInitialFormData(initialData);
+    setFormData(nextState);
+    setLongitudeInput(nextState.geoLocation.coordinates[0].toString());
+    setLatitudeInput(nextState.geoLocation.coordinates[1].toString());
+  }, [initialData]);
+
+  const handleLatitudeChange = (rawValue: string) => {
+    if (rawValue === "" || coordinateInputPattern.test(rawValue)) {
+      setLatitudeInput(rawValue);
+
+      const parsed = Number.parseFloat(rawValue.trim());
+      if (Number.isFinite(parsed)) {
+        setFormData((prev) => ({
+          ...prev,
+          geoLocation: {
+            ...prev.geoLocation,
+            coordinates: [prev.geoLocation.coordinates[0], parsed],
+          },
+        }));
+      }
+    }
+  };
+
+  const handleLongitudeChange = (rawValue: string) => {
+    if (rawValue === "" || coordinateInputPattern.test(rawValue)) {
+      setLongitudeInput(rawValue);
+
+      const parsed = Number.parseFloat(rawValue.trim());
+      if (Number.isFinite(parsed)) {
+        setFormData((prev) => ({
+          ...prev,
+          geoLocation: {
+            ...prev.geoLocation,
+            coordinates: [parsed, prev.geoLocation.coordinates[1]],
+          },
+        }));
+      }
+    }
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -118,6 +173,19 @@ export function ListingForm({
     try {
       const uploadedUrls: string[] = [];
 
+      const parsedLongitude = Number.parseFloat(longitudeInput.trim());
+      const parsedLatitude = Number.parseFloat(latitudeInput.trim());
+
+      if (!Number.isFinite(parsedLongitude) || parsedLongitude < -180 || parsedLongitude > 180) {
+        alert("Please enter a valid longitude between -180 and 180.");
+        return;
+      }
+
+      if (!Number.isFinite(parsedLatitude) || parsedLatitude < -90 || parsedLatitude > 90) {
+        alert("Please enter a valid latitude between -90 and 90.");
+        return;
+      }
+
       for (const file of photoFiles) {
         const response = await fetch(
           `/api/image/upload?filename=${file.name}`,
@@ -137,10 +205,16 @@ export function ListingForm({
 
       const updatedFormData = {
         ...formData,
+        geoLocation: {
+          ...formData.geoLocation,
+          coordinates: [parsedLongitude, parsedLatitude],
+        },
         photos: [...formData.photos, ...uploadedUrls],
       };
 
       setFormData(updatedFormData);
+      setLongitudeInput(parsedLongitude.toString());
+      setLatitudeInput(parsedLatitude.toString());
       onSubmit(updatedFormData); // pass the updated object
     } catch (error) {
       console.error("Upload error:", error);
@@ -711,23 +785,11 @@ export function ListingForm({
             <div>
               <Label className="block text-sm font-medium mb-2">Latitude</Label>
               <Input
-                type="number"
-                step="any"
-                min="-90"
-                max="90"
-                value={formData.geoLocation.coordinates[1]}
-                onChange={(e) =>
-                  setFormData((p) => ({
-                    ...p,
-                    geoLocation: {
-                      ...p.geoLocation,
-                      coordinates: [
-                        p.geoLocation.coordinates[0], // keep latitude unchanged
-                        Number(e.target.value), // new longitude
-                      ],
-                    },
-                  }))
-                }
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g., 34.0522"
+                value={latitudeInput}
+                onChange={(e) => handleLatitudeChange(e.target.value)}
                 className="w-full input-style"
                 required
               />
@@ -737,23 +799,11 @@ export function ListingForm({
                 Longitude
               </Label>
               <Input
-                type="number"
-                step="any"
-                min="-180"
-                max="180"
-                value={formData.geoLocation.coordinates[0]}
-                onChange={(e) =>
-                  setFormData((p) => ({
-                    ...p,
-                    geoLocation: {
-                      ...p.geoLocation,
-                      coordinates: [
-                        Number(e.target.value), // new longitude
-                        p.geoLocation.coordinates[1], // keep latitude unchanged
-                      ],
-                    },
-                  }))
-                }
+                type="text"
+                inputMode="decimal"
+                placeholder="e.g., -118.2437"
+                value={longitudeInput}
+                onChange={(e) => handleLongitudeChange(e.target.value)}
                 className="w-full input-style"
                 required
               />

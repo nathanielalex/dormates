@@ -104,8 +104,30 @@ export default function CreateOwnerProfilePage() {
         body: formData.profilePicture,
       })
 
-      const newBlob = (await response.json()) as PutBlobResult
-      const newProfilePictureUrl = newBlob.url
+      const uploadResult = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        const message =
+          uploadResult &&
+          typeof uploadResult === "object" &&
+          "error" in uploadResult &&
+          typeof (uploadResult as { error?: unknown }).error === "string"
+            ? (uploadResult as { error: string }).error
+            : "Failed to upload profile picture."
+
+        throw new Error(message)
+      }
+
+      if (
+        !uploadResult ||
+        typeof uploadResult !== "object" ||
+        !("url" in uploadResult) ||
+        typeof (uploadResult as { url?: unknown }).url !== "string"
+      ) {
+        throw new Error("Unexpected response from image upload.")
+      }
+
+      const newProfilePictureUrl = (uploadResult as PutBlobResult).url
 
       // 2. Prepare data for Firebase update
       const updatedData: Partial<OwnerData> = {

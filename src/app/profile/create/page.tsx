@@ -151,8 +151,30 @@ export default function CreateProfilePage() {
         body: formData.profilePicture,
       })
 
-      const newBlob = (await response.json()) as PutBlobResult
-      updatedData.profilePictureUrl = newBlob.url
+      const uploadResult = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        const message =
+          uploadResult &&
+          typeof uploadResult === "object" &&
+          "error" in uploadResult &&
+          typeof (uploadResult as { error?: unknown }).error === "string"
+            ? (uploadResult as { error: string }).error
+            : "Failed to upload profile photo."
+
+        throw new Error(message)
+      }
+
+      if (
+        !uploadResult ||
+        typeof uploadResult !== "object" ||
+        !("url" in uploadResult) ||
+        typeof (uploadResult as { url?: unknown }).url !== "string"
+      ) {
+        throw new Error("Unexpected response from image upload.")
+      }
+
+      updatedData.profilePictureUrl = (uploadResult as PutBlobResult).url
 
       if (!user) {
         setError("Please login first")
