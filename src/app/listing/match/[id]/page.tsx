@@ -184,6 +184,8 @@ export default function ListingMatchPage({
       > = {
         groupId: currentListing.id,
         applicantId: user.uid,
+        propertyId: currentListing.propertyId,
+        ownerId: currentListing.creatorId
       };
       const newDocRef = await createApplication(applicationData);
       setDocRef(newDocRef);

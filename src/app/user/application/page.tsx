@@ -1,19 +1,13 @@
 "use client";
 
 import { NextPage } from "next";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 
 // Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,133 +17,162 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Search,
   LayoutGrid,
   List,
   BedDouble,
   Bath,
-  Trash2,
   Heart,
-  Settings,
-  LogOut,
-  User,
   LayoutGrid as LayoutGridIcon,
   ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
+import { useAuth } from "@/context/AuthContext";
+import { Property } from "@/types/property";
+import { fetchPropertiesByApplicantId } from "@/firebase/services/application";
+import { toast } from "sonner";
+import { Loading } from "@/components/Loading";
+import ErrorPageComponent from "@/components/Error";
 
 // --- TYPE DEFINITION & MOCK DATA ---
-interface SavedListing {
-  id: number;
-  title: string;
-  address: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  imageUrl: string;
-  savedAt: Date;
-}
+// interface SavedListing {
+//   id: number;
+//   title: string;
+//   address: string;
+//   price: number;
+//   bedrooms: number;
+//   bathrooms: number;
+//   imageUrl: string;
+//   savedAt: Date;
+// }
 
-const mockSavedListings: SavedListing[] = [
-  {
-    id: 1,
-    title: "Modern Downtown Loft",
-    address: "123 University Ave, Los Angeles",
-    price: 1200,
-    bedrooms: 2,
-    bathrooms: 2,
-    imageUrl: "/placeholder-1.jpg",
-    savedAt: new Date("2025-09-28"),
-  },
-  {
-    id: 3,
-    title: "Spacious 3-Bedroom Flat",
-    address: "789 Student Way, Los Angeles",
-    price: 950,
-    bedrooms: 3,
-    bathrooms: 2,
-    imageUrl: "/placeholder-2.jpg",
-    savedAt: new Date("2025-09-30"),
-  },
-  {
-    id: 4,
-    title: "Sunny Apartment with Balcony",
-    address: "101 Dorm Row, Los Angeles",
-    price: 1100,
-    bedrooms: 2,
-    bathrooms: 1,
-    imageUrl: "/placeholder-3.jpg",
-    savedAt: new Date("2025-09-25"),
-  },
-  {
-    id: 2,
-    title: "Cozy Campus-Side Studio",
-    address: "456 College St, Los Angeles",
-    price: 850,
-    bedrooms: 1,
-    bathrooms: 1,
-    imageUrl: "/placeholder-4.jpg",
-    savedAt: new Date("2025-10-01"),
-  },
-  {
-    id: 5,
-    title: "Arts District 2-Bedroom",
-    address: "555 Gallery Ct, Los Angeles",
-    price: 1350,
-    bedrooms: 2,
-    bathrooms: 1,
-    imageUrl: "/placeholder-5.jpg",
-    savedAt: new Date("2025-09-29"),
-  },
-];
+// const mockSavedListings: SavedListing[] = [
+//   {
+//     id: 1,
+//     title: "Modern Downtown Loft",
+//     address: "123 University Ave, Los Angeles",
+//     price: 1200,
+//     bedrooms: 2,
+//     bathrooms: 2,
+//     imageUrl: "/placeholder-1.jpg",
+//     savedAt: new Date("2025-09-28"),
+//   },
+//   {
+//     id: 3,
+//     title: "Spacious 3-Bedroom Flat",
+//     address: "789 Student Way, Los Angeles",
+//     price: 950,
+//     bedrooms: 3,
+//     bathrooms: 2,
+//     imageUrl: "/placeholder-2.jpg",
+//     savedAt: new Date("2025-09-30"),
+//   },
+//   {
+//     id: 4,
+//     title: "Sunny Apartment with Balcony",
+//     address: "101 Dorm Row, Los Angeles",
+//     price: 1100,
+//     bedrooms: 2,
+//     bathrooms: 1,
+//     imageUrl: "/placeholder-3.jpg",
+//     savedAt: new Date("2025-09-25"),
+//   },
+//   {
+//     id: 2,
+//     title: "Cozy Campus-Side Studio",
+//     address: "456 College St, Los Angeles",
+//     price: 850,
+//     bedrooms: 1,
+//     bathrooms: 1,
+//     imageUrl: "/placeholder-4.jpg",
+//     savedAt: new Date("2025-10-01"),
+//   },
+//   {
+//     id: 5,
+//     title: "Arts District 2-Bedroom",
+//     address: "555 Gallery Ct, Los Angeles",
+//     price: 1350,
+//     bedrooms: 2,
+//     bathrooms: 1,
+//     imageUrl: "/placeholder-5.jpg",
+//     savedAt: new Date("2025-09-29"),
+//   },
+// ];
 
-const user = {
-  name: "Nathaniel",
-  avatarUrl: "/placeholder-my-avatar.jpg",
-};
+// const user = {
+//   name: "Nathaniel",
+//   avatarUrl: "/placeholder-my-avatar.jpg",
+// };
 
 const SavedListingsPage: NextPage = () => {
-  const [listings, setListings] = useState(mockSavedListings);
+
+  // const [listings, setListings] = useState(mockSavedListings);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOption, setSortOption] = useState("savedAt-desc");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
 
-  const filteredAndSortedListings = useMemo(() => {
-    return listings
-      .filter(
-        (listing) =>
-          listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          listing.address.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      .sort((a, b) => {
-        switch (sortOption) {
-          case "price-asc":
-            return a.price - b.price;
-          case "price-desc":
-            return b.price - a.price;
-          case "savedAt-desc":
-            return b.savedAt.getTime() - a.savedAt.getTime();
-          default:
-            return 0;
-        }
-      });
-  }, [listings, searchTerm, sortOption]);
+  const { user } = useAuth();
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const removeListing = (id: number) => {
-    setListings((prev) => prev.filter((listing) => listing.id !== id));
-  };
+  useEffect(() => {
+    async function loadGroup() {
+      if (!user) {
+        console.log("you must sign in first");
+        return;
+      }
 
-  const ListingCard = ({ listing }: { listing: SavedListing }) => (
+      try {
+        setLoading(true);
+        const propertyData = await fetchPropertiesByApplicantId(user?.uid);
+        setProperties(propertyData);
+        console.log(propertyData);
+        setError(null);
+      } catch (err) {
+        const message = `Failed to fetch group: ${err}`;
+        console.error(message);
+        toast("Failed to fetch group data.");
+        setError(message);
+        setProperties([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadGroup();
+  }, [user]);
+
+  if (loading) return <Loading message="Loading property data..." />;
+  if (error) return <ErrorPageComponent message={error} />;
+
+  // const filteredAndSortedListings = useMemo(() => {
+  //   return listings
+  //     .filter(
+  //       (listing) =>
+  //         listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //         listing.address.toLowerCase().includes(searchTerm.toLowerCase())
+  //     )
+  //     .sort((a, b) => {
+  //       switch (sortOption) {
+  //         case "price-asc":
+  //           return a.price - b.price;
+  //         case "price-desc":
+  //           return b.price - a.price;
+  //         case "savedAt-desc":
+  //           return b.savedAt.getTime() - a.savedAt.getTime();
+  //         default:
+  //           return 0;
+  //       }
+  //     });
+  // }, [listings, searchTerm, sortOption]);
+
+  // const removeListing = (id: number) => {
+  //   setListings((prev) => prev.filter((listing) => listing.id !== id));
+  // };
+
+  const ListingCard = ({ listing }: { listing: Property }) => (
     <Card
       className={`overflow-hidden transition-all hover:shadow-lg ${
         layout === "list" ? "flex" : "flex flex-col h-full"
@@ -158,11 +181,10 @@ const SavedListingsPage: NextPage = () => {
       {layout === "grid" ? (
         <>
           <div className="relative h-48 overflow-hidden">
-            <Image
-              src={listing.imageUrl}
+            <img
+              src={listing.photos[0]}
               alt={listing.title}
-              fill
-              className="object-cover"
+              className="w-full h-full object-cover"
             />
           </div>
           <div className="flex flex-col flex-1 p-4">
@@ -171,25 +193,26 @@ const SavedListingsPage: NextPage = () => {
                 {listing.title}
               </h3>
               <p className="text-sm text-muted-foreground line-clamp-1">
-                {listing.address}
+                {listing.address.street}
               </p>
             </div>
             <div className="">
               <p className="text-2xl font-bold text-primary">
-                ${listing.price}
+                {listing.rent.currency}
+                {listing.rent.amount}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  / month
+                  / {listing.rent.period}
                 </span>
               </p>
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
               <span className="flex items-center gap-1.5">
                 <BedDouble className="h-4 w-4" />
-                <span>{listing.bedrooms} beds</span>
+                <span>{listing.totalRooms} beds</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <Bath className="h-4 w-4" />
-                <span>{listing.bathrooms} baths</span>
+                <span>{listing.totalBathrooms} baths</span>
               </span>
             </div>
             <div className="flex gap-2 mt-auto pt-2 border-t">
@@ -198,14 +221,14 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              <Button
+              {/* <Button
                 variant="outline"
                 size="sm"
                 className="px-3"
                 onClick={() => removeListing(listing.id)}
               >
                 <Trash2 className="h-4 w-4" />
-              </Button>
+              </Button> */}
             </div>
           </div>
         </>
@@ -213,11 +236,10 @@ const SavedListingsPage: NextPage = () => {
         <>
           {/* List Layout */}
           <div className="relative w-1/3 flex-shrink-0">
-            <Image
-              src={listing.imageUrl}
+            <img
+              src={listing.photos[0]}
               alt={listing.title}
-              fill
-              className="object-cover"
+              className="w-full h-full object-cover"
             />
           </div>
           <div className="flex flex-col flex-1 p-4">
@@ -226,25 +248,26 @@ const SavedListingsPage: NextPage = () => {
                 {listing.title}
               </h3>
               <p className="text-sm text-muted-foreground">
-                {listing.address}
+                {listing.address.street}
               </p>
             </div>
             <div className="mb-3">
               <p className="text-2xl font-bold text-primary">
-                ${listing.price}
+                {listing.rent.currency}
+                {listing.rent.amount}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  / month
+                  / {listing.rent.period}
                 </span>
               </p>
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
               <span className="flex items-center gap-1.5">
                 <BedDouble className="h-4 w-4" />
-                <span>{listing.bedrooms} beds</span>
+                <span>{listing.totalRooms} beds</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <Bath className="h-4 w-4" />
-                <span>{listing.bathrooms} baths</span>
+                <span>{listing.totalBathrooms} baths</span>
               </span>
             </div>
             <div className="flex gap-2 mt-auto">
@@ -253,14 +276,14 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              <Button
+              {/* <Button
                 variant="outline"
                 size="sm"
                 className="px-3"
                 onClick={() => removeListing(listing.id)}
               >
                 <Trash2 className="h-4 w-4" />
-              </Button>
+              </Button> */}
             </div>
           </div>
         </>
@@ -270,7 +293,7 @@ const SavedListingsPage: NextPage = () => {
 
   return (
     <div className="bg-muted/40 min-h-screen">
-      <Navigation/>
+      <Navigation />
       <main className="container mx-auto px-4 py-8">
         <Link href="/user/dashboard">
           <Button variant="ghost" size="sm" className="mb-4">
@@ -279,9 +302,9 @@ const SavedListingsPage: NextPage = () => {
           </Button>
         </Link>
         <div className="space-y-2 mb-6">
-          <h1 className="text-3xl font-bold">My Saved Listings</h1>
+          <h1 className="text-3xl font-bold">My Applications</h1>
           <p className="text-muted-foreground">
-            Browse, sort, and manage all the places you&apos;re interested in.
+            See all the places you&apos;ve applied for.
           </p>
         </div>
 
@@ -302,7 +325,7 @@ const SavedListingsPage: NextPage = () => {
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="savedAt-desc">Recently Saved</SelectItem>
+                <SelectItem value="savedAt-desc">Recently</SelectItem>
                 <SelectItem value="price-asc">Price: Low to High</SelectItem>
                 <SelectItem value="price-desc">Price: High to Low</SelectItem>
               </SelectContent>
@@ -327,7 +350,7 @@ const SavedListingsPage: NextPage = () => {
         </div>
 
         {/* Listings Display */}
-        {filteredAndSortedListings.length > 0 ? (
+        {properties.length > 0 ? (
           <div
             className={`${
               layout === "grid"
@@ -335,7 +358,7 @@ const SavedListingsPage: NextPage = () => {
                 : "space-y-4"
             }`}
           >
-            {filteredAndSortedListings.map((listing) => (
+            {properties.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
           </div>

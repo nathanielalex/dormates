@@ -1,23 +1,29 @@
 // app/dashboard/page.tsx
-"use client"
+"use client";
 
-import { NextPage } from "next"
-import Link from "next/link"
-import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { useEffect } from "react"
+import { NextPage } from "next";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 // Context & Hooks
-import { useAuth } from "@/context/AuthContext" // Assuming AppUser is exported from AuthContext
+import { useAuth } from "@/context/AuthContext"; // Assuming AppUser is exported from AuthContext
 
 // Shadcn UI & Lucide Icons
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Progress } from "@/components/ui/progress"
-import { Search, UserIcon } from "lucide-react"
-import Navigation from "@/components/ui/nav"
-import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
+import { Search, SearchIcon, UserIcon } from "lucide-react";
+import Navigation from "@/components/ui/nav";
+import { Input } from "@/components/ui/input";
 
 interface Member {
   id: number;
@@ -38,17 +44,22 @@ interface Group {
 const recentMatches = [
   { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
   { id: 2, name: "David", avatarUrl: "/david.jpg" },
-  { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" }
-]
+  { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
+];
 
 const savedListings = [
-  { id: 1, title: "Modern Downtown Loft", price: 1200, imageUrl: "/placeholder-1.jpg" },
-]
+  {
+    id: 1,
+    title: "Modern Downtown Loft",
+    price: 1200,
+    imageUrl: "/placeholder-1.jpg",
+  },
+];
 
 interface NavigationProps {
-  showSearch?: boolean
-  searchPlaceholder?: string
-  onSearchChange?: (value: string) => void
+  showSearch?: boolean;
+  searchPlaceholder?: string;
+  onSearchChange?: (value: string) => void;
 }
 
 const recentMessages = [
@@ -58,7 +69,7 @@ const recentMessages = [
     text: "For sure! Are you free sometime this week?",
     avatarUrl: "/emily.jpg",
   },
-]
+];
 
 const mockGroups: Group[] = [
   {
@@ -98,19 +109,19 @@ const UserDashboardPage: NextPage = ({
   searchPlaceholder = "Search Housing...",
   onSearchChange,
 }: NavigationProps) => {
-  const { user, loading } = useAuth()
-  const router = useRouter()
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        router.push("/login") // Redirect unauthenticated users
+        router.push("/login"); // Redirect unauthenticated users
       } else if (user.role === "owner") {
-        router.push("/dashboard/owner") // Redirect owners to their specific dashboard
+        router.push("/dashboard/owner"); // Redirect owners to their specific dashboard
       }
       // Students will continue to render this page
     }
-  }, [user, loading, router])
+  }, [user, loading, router]);
 
   // Show a loading screen while user data is being fetched or if the user is an owner being redirected
   if (loading || !user || user.role === "owner") {
@@ -118,12 +129,13 @@ const UserDashboardPage: NextPage = ({
       <div className="flex h-screen items-center justify-center">
         <p>Loading...</p>
       </div>
-    )
+    );
   }
 
   // Ensure user.name and user.profilePictureUrl are available for display
-  const userName = user.name || user.email?.split("@")[0] || "User" // Fallback name
-  const userProfilePicture = user.profilePictureUrl || "/placeholder-avatar.jpg" // Fallback avatar
+  const userName = user.name || user.email?.split("@")[0] || "User"; // Fallback name
+  const userProfilePicture =
+    user.profilePictureUrl || "/placeholder-avatar.jpg"; // Fallback avatar
   const profileCompletion = (user as any).profileCompletion || 0; // Assuming profileCompletion is on the user object, default to 0
 
   return (
@@ -142,16 +154,18 @@ const UserDashboardPage: NextPage = ({
             <Card>
               <CardHeader>
                 <CardTitle>Get Started</CardTitle>
+                <CardDescription>
+                  Ready to find what you&apos;re looking for? Click the button
+                  to proceed to our search page.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input
-                    placeholder={searchPlaceholder}
-                    className="pl-10"
-                    onChange={(e) => onSearchChange?.(e.target.value)}
-                  />
-                </div>
+                <Link href="/housing/search">
+                  <Button className="w-full">
+                    <SearchIcon name="search" className="h-4 w-4 mr-2" />
+                    Go to Search Page
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
 
@@ -299,6 +313,6 @@ const UserDashboardPage: NextPage = ({
       </main>
     </div>
   );
-}
+};
 
-export default UserDashboardPage
+export default UserDashboardPage;

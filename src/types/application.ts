@@ -6,6 +6,8 @@ import { UserAccount } from "./user";
 export interface ApplicationData {
   groupId: string;
   applicantId: string;
+  ownerId: string;
+  propertyId: string;
   status: "pending" | "accepted" | "rejected";
   submittedAt: Timestamp;
   reviewedAt?: Timestamp; // Optional: set when an owner reviews it

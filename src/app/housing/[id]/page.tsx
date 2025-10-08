@@ -257,7 +257,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                     Create Listing
                   </Button>
                 </Link>
-                <Link href="/listing/match" className="block">
+                <Link href={`/listing/match/${property.id}`} className="block">
                   <Button
                     size="lg"
                     variant="outline"

@@ -15,6 +15,8 @@ import {
   DocumentReference,
 } from "firebase/firestore";
 import { getUserById } from "./users";
+import { Property } from "@/types/property";
+import { getProperty } from "./property";
 const applicationsCollection = collection(db, "applications");
 
 /**
@@ -139,3 +141,32 @@ export async function fetchApplicationsForGroup(
   return applicationsWithUsers;
 }
 
+export async function fetchPropertiesByApplicantId(
+  applicantId: string
+): Promise<Property[]> {
+  const q = query(
+    applicationsCollection,
+    where("applicantId", "==", applicantId)
+  );
+  const querySnapshot = await getDocs(q);
+
+  // Use a Set to ensure no duplicate property IDs
+  const propertyIds = new Set<string>();
+
+  querySnapshot.forEach((doc) => {
+    const data = doc.data() as ApplicationData;
+    propertyIds.add(data.propertyId);
+  });
+
+  // Fetch full property details for each unique property ID
+  const propertyPromises = Array.from(propertyIds).map((propertyId) =>
+    getProperty(propertyId)
+  );
+
+  const properties = await Promise.all(propertyPromises);
+
+  // Filter out any null results (in case getProperty returns null for invalid IDs)
+  return properties.filter(
+    (property): property is Property => property !== null
+  );
+}
