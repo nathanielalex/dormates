@@ -25,20 +25,13 @@ import Navigation from "@/components/ui/nav";
 import MapView from "@/components/MapView";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
+import { fetchGroupsByUserId } from "@/firebase/services/group";
+import type { GroupWithMembersAndProperty } from "@/types/group";
 
 interface Member {
   id: number;
   name: string;
   avatarUrl: string;
-}
-
-interface Group {
-  id: number;
-  unitName: string;
-  unitDescription: string;
-  totalSpots: number;
-  currentMembers: Member[];
-  preferences: string[];
 }
 
 // --- MOCK DATA (for other sections) ---
@@ -63,37 +56,6 @@ const recentMessages = [
   },
 ];
 
-const mockGroups: Group[] = [
-  {
-    id: 1,
-    unitName: "Group for 123 University Ave, Apt 2B",
-    unitDescription: "3 Bedroom / 2 Bath Apartment",
-    totalSpots: 3,
-    currentMembers: [
-      {
-        id: 101,
-        name: "Nathaniel (You)",
-        avatarUrl: "/placeholder-my-avatar.jpg",
-      },
-      { id: 102, name: "Emily Carter", avatarUrl: "/placeholder-avatar-5.jpg" },
-    ],
-    preferences: ["Clean", "Studious", "Non-smoker", "Quiet Hours"],
-  },
-  {
-    id: 2,
-    unitName: "Starting group for The Hub Apartments",
-    unitDescription: "4 Bedroom / 4 Bath Townhouse",
-    totalSpots: 4,
-    currentMembers: [
-      {
-        id: 101,
-        name: "Nathaniel (You)",
-        avatarUrl: "/placeholder-my-avatar.jpg",
-      },
-    ],
-    preferences: ["Social", "Pet Friendly", "Clean", "Night Owl"],
-  },
-];
 // --- END MOCK DATA ---
 
 const UserDashboardPage: NextPage = ({
@@ -105,6 +67,8 @@ const UserDashboardPage: NextPage = ({
   const router = useRouter();
   const [listings, setListings] = useState<Property[]>([]);
   const [listingsLoading, setListingsLoading] = useState(true);
+  const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
 
   useEffect(() => {
     if (!loading) {
@@ -153,6 +117,28 @@ const UserDashboardPage: NextPage = ({
 
     fetchListings();
   }, []);
+
+  useEffect(() => {
+    const fetchGroups = async () => {
+      if (!user?.uid) {
+        setGroupsLoading(false);
+        return;
+      }
+
+      try {
+        const userGroups = await fetchGroupsByUserId(user.uid);
+        setGroups(userGroups);
+      } catch (error) {
+        console.error("Error fetching groups: ", error);
+      } finally {
+        setGroupsLoading(false);
+      }
+    };
+
+    if (user?.uid) {
+      fetchGroups();
+    }
+  }, [user]);
 
   // Show a loading screen while user data is being fetched or if the user is an owner being redirected
   if (loading || !user || user.role === "owner") {
@@ -355,29 +341,37 @@ const UserDashboardPage: NextPage = ({
                   </Link>
                 </div>
               </CardHeader>
-              <CardContent className="d l">
-                <div className="space-y-2">
-                  {mockGroups.map((group) => (
-                    <div key={group.id} className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer">
-                      <Image
-                        src="/placeholder-1.jpg"
-                        alt={group.unitName}
-                        width={100}
-                        height={100}
-                        className="rounded-md object-cover shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm line-clamp-2">{group.unitName}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-1">
-                          {group.unitDescription}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {group.currentMembers.length}/{group.totalSpots} spots filled
-                        </p>
+              <CardContent className="">
+                {groupsLoading ? (
+                  <p className="text-sm text-muted-foreground">Loading groups...</p>
+                ) : groups.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No groups yet. Create one to get started!</p>
+                ) : (
+                  <div className="space-y-2">
+                    {groups.map((group) => (
+                      <div key={group.id} className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative">
+                        <Image
+                          src={group.property.photos?.[0] || "/placeholder-1.jpg"}
+                          alt={group.property.title || "Property"}
+                          width={100}
+                          height={100}
+                          className="rounded-md object-cover shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm line-clamp-2">{group.property.title}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-1">
+                            {group.property.address?.street}, {group.property.address?.city}
+                          </p>
+                          <div className="mt-2">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                              {group.currentSize}/{group.maxSize} spots filled
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
 

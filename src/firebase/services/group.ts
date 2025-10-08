@@ -325,3 +325,75 @@ export async function fetchGroupAndMembersByCreatorId(
     (g): g is GroupWithMembersAndProperty => g !== null
   );
 }
+
+/**
+ * Fetches all groups where a user is a member.
+ * @param userId The ID of the user.
+ * @returns A promise that resolves to an array of groups with members and property info.
+ */
+export async function fetchGroupsByUserId(
+  userId: string
+): Promise<GroupWithMembersAndProperty[]> {
+  // Step 1: Get all groups
+  const groupsRef = collection(db, "groups");
+  const groupsSnapshot = await getDocs(groupsRef);
+
+  // Step 2: Filter groups where the user is a member
+  const groupsWithMembersPromises = groupsSnapshot.docs.map(
+    async (groupDoc) => {
+      const groupData: Group = {
+        id: groupDoc.id,
+        ...(groupDoc.data() as GroupData),
+      };
+
+      // Check if user is a member of this group
+      const memberDocRef = doc(db, "groups", groupDoc.id, "members", userId);
+      const memberDoc = await getDoc(memberDocRef);
+
+      if (!memberDoc.exists()) {
+        return null; // User is not a member of this group
+      }
+
+      // Reference to members subcollection
+      const membersRef = collection(db, "groups", groupDoc.id, "members");
+      const membersSnapshot = await getDocs(membersRef);
+
+      const property = await getProperty(groupData.propertyId);
+      if (!property) return null;
+
+      // Step 3: For each member, fetch user data
+      const membersWithUserPromises = membersSnapshot.docs.map(
+        async (memberDoc) => {
+          const memberData: GroupMember = {
+            userId: memberDoc.id,
+            ...(memberDoc.data() as { joinedAt: Timestamp }),
+          };
+
+          const user = await getUserById(memberData.userId);
+          if (!user) return null;
+
+          return {
+            ...memberData,
+            user,
+          };
+        }
+      );
+
+      const membersWithUser = (
+        await Promise.all(membersWithUserPromises)
+      ).filter((m): m is GroupMemberWithUser => m !== null);
+
+      return {
+        ...groupData,
+        members: membersWithUser,
+        property,
+      };
+    }
+  );
+
+  const groupsWithMembers = await Promise.all(groupsWithMembersPromises);
+
+  return groupsWithMembers.filter(
+    (g): g is GroupWithMembersAndProperty => g !== null
+  );
+}
