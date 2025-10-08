@@ -20,8 +20,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, MapPin } from "lucide-react";
 import Navigation from "@/components/ui/nav";
+import MapView from "@/components/MapView";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 
@@ -142,7 +143,7 @@ const UserDashboardPage: NextPage = ({
           return getTime(b.createdAt) - getTime(a.createdAt);
         });
 
-        setListings(sorted.slice(0, 4));
+        setListings(sorted.slice(0, 3));
       } catch (error) {
         console.error("Error fetching listings: ", error);
       } finally {
@@ -179,22 +180,35 @@ const UserDashboardPage: NextPage = ({
       <Navigation />
 
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
-        <div className="space-y-4 mb-8">
+        <div className="mb-4">
           <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           {/* Left Column (Student Specific) */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-1 space-y-3">
             <Card>
-              <CardHeader>
+              <CardHeader className="">
                 <CardTitle>Get Started</CardTitle>
                 <CardDescription>
-                  Ready to find what you&apos;re looking for? Click the button
-                  to proceed to our search page.
+                  Ready to find what you&apos;re looking for?
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
+                <div className="h-[180px] rounded-lg overflow-hidden border">
+                  <MapView
+                    listings={listings.slice(0, 8).map((p) => ({
+                      id: p.id,
+                      title: p.title || "Listing",
+                      price: p.rent?.amount ?? 0,
+                      coordinates: [
+                        p.geoLocation.coordinates[1],
+                        p.geoLocation.coordinates[0],
+                      ],
+                    }))}
+                    hoveredListingId={null}
+                  />
+                </div>
                 <Link href="/housing/search">
                   <Button className="w-full">
                     <SearchIcon name="search" className="h-4 w-4 mr-2" />
@@ -206,34 +220,34 @@ const UserDashboardPage: NextPage = ({
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
-                <div className="space-y-1">
-                  <CardTitle>Recent Messages</CardTitle>
-                  <CardDescription>
-                    You have {recentMessages.length} unread messages.
+                <div>
+                  <CardTitle className="text-base">Recent Messages</CardTitle>
+                  <CardDescription className="text-xs">
+                    {recentMessages.length} unread
                   </CardDescription>
                 </div>
-                <Button variant="outline" asChild>
+                <Button variant="outline" size="sm" asChild>
                   <Link href="/chat">View All</Link>
                 </Button>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+              <CardContent className="pt-3">
+                <div className="space-y-2">
                   {recentMessages.map((msg) => (
-                    <div key={msg.id} className="flex items-center gap-4">
-                      <Avatar>
+                    <div key={msg.id} className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10">
                         <AvatarImage
                           src={msg.avatarUrl}
                           className="object-cover"
                         />
                         <AvatarFallback>{msg.name.charAt(0)}</AvatarFallback>
                       </Avatar>
-                      <div className="flex-1">
-                        <p className="font-semibold">{msg.name}</p>
-                        <p className="text-sm text-muted-foreground truncate">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm">{msg.name}</p>
+                        <p className="text-xs text-muted-foreground truncate">
                           {msg.text}
                         </p>
                       </div>
-                      <Button variant="secondary" size="sm" className="border">
+                      <Button variant="secondary" size="sm" className="border shrink-0">
                         Reply
                       </Button>
                     </div>
@@ -244,43 +258,50 @@ const UserDashboardPage: NextPage = ({
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
-                <div className="space-y-1">
-                  <CardTitle>New Matches</CardTitle>
-                  <CardDescription>
-                    Start a conversation with your latest matches.
+                <div>
+                  <CardTitle className="text-base">New Matches</CardTitle>
+                  <CardDescription className="text-xs">
+                    Start a conversation
                   </CardDescription>
                 </div>
-                <Button variant="outline" asChild>
+                <Button variant="outline" size="sm" asChild>
                   <Link href="/chat">View All</Link>
                 </Button>
               </CardHeader>
-              <CardContent className="flex gap-4 overflow-x-auto pb-4">
+              <CardContent className="flex gap-3 overflow-x-auto pb-2">
                 {recentMatches.map((match) => (
                   <div
                     key={match.id}
                     className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
                   >
-                    <Avatar className="h-16 w-16">
+                    <Avatar className="h-12 w-12">
                       <AvatarImage
                         src={match.avatarUrl}
                         className="object-cover"
                       />
                       <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
                     </Avatar>
-                    <p className="text-sm font-medium">{match.name}</p>
+                    <p className="text-xs font-medium">{match.name}</p>
                   </div>
                 ))}
               </CardContent>
             </Card>
           </div>
 
-          <div className="lg:col-span-1 space-y-6">
+          <div className="lg:col-span-2 space-y-1">
             <Card>
-              <CardHeader>
-                <CardTitle>New Listings</CardTitle>
-                <CardDescription>Fresh properties added by owners.</CardDescription>
+              <CardHeader className="">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg">New Listings</CardTitle>
+                    <CardDescription className="text-xs">Fresh properties added by owners</CardDescription>
+                  </div>
+                  <Link href="/housing/search">
+                    <Button variant="outline" size="sm">View All</Button>
+                  </Link>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="">
                 {listingsLoading ? (
                   <p className="text-sm text-muted-foreground">
                     Loading listings...
@@ -290,74 +311,73 @@ const UserDashboardPage: NextPage = ({
                     No listings available yet. Check back soon!
                   </p>
                 ) : (
-                  <>
+                  <div className="space-y-2">
                     {listingCards.map((listing) => (
-                      <div key={listing.id} className="flex items-center gap-4">
-                        <Image
-                          src={listing.imageUrl}
-                          alt={listing.title}
-                          width={80}
-                          height={80}
-                          className="rounded-md object-cover"
-                        />
-                        <div>
-                          <p className="font-semibold">{listing.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {listing.price
-                              ? `$${listing.price.toLocaleString()}/${listing.rentPeriod}`
-                              : "Price upon request"}
-                          </p>
-                          {listing.city && (
-                            <p className="text-xs text-muted-foreground">
-                              {listing.city}
+                      <Link key={listing.id} href="/housing/search">
+                        <div className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer mb-3">
+                          <Image
+                            src={listing.imageUrl}
+                            alt={listing.title}
+                            width={100}
+                            height={100}
+                            className="rounded-md object-cover shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm truncate">{listing.title}</p>
+                            <p className="text-sm text-muted-foreground font-medium">
+                              {listing.price
+                                ? `$${listing.price.toLocaleString()}/${listing.rentPeriod}`
+                                : "Price upon request"}
                             </p>
-                          )}
+                            {listing.city && (
+                              <p className="text-xs text-muted-foreground">
+                                {listing.city}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </Link>
                     ))}
-                    <Link href="/housing/search">
-                      <Button variant="outline" className="w-full">
-                        Explore Listings
-                      </Button>
-                    </Link>
-                  </>
+                  </div>
                 )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle>My Groups</CardTitle>
-                <CardDescription>The groups you&apos;ve made.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {mockGroups.map((group) => (
-                  <div key={group.id} className="flex items-center gap-4">
-                    {/* Placeholder image */}
-                    <Image
-                      src="/placeholder-1.jpg"
-                      alt={group.unitName}
-                      width={80}
-                      height={80}
-                      className="rounded-md object-cover"
-                    />
-                    <div>
-                      <p className="font-semibold">{group.unitName}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {group.unitDescription}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {group.currentMembers.length} of {group.totalSpots}{" "}
-                        spots filled
-                      </p>
-                    </div>
+              <CardHeader className="">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg">My Groups</CardTitle>
+                    <CardDescription className="text-xs">The groups you&apos;ve made</CardDescription>
                   </div>
-                ))}
-                <Link href="/user/tenant">
-                  <Button variant="outline" className="w-full">
-                    View All Groups
-                  </Button>
-                </Link>
+                  <Link href="/user/tenant">
+                    <Button variant="outline" size="sm">View All</Button>
+                  </Link>
+                </div>
+              </CardHeader>
+              <CardContent className="d l">
+                <div className="space-y-2">
+                  {mockGroups.map((group) => (
+                    <div key={group.id} className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer">
+                      <Image
+                        src="/placeholder-1.jpg"
+                        alt={group.unitName}
+                        width={100}
+                        height={100}
+                        className="rounded-md object-cover shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm line-clamp-2">{group.unitName}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-1">
+                          {group.unitDescription}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {group.currentMembers.length}/{group.totalSpots} spots filled
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
 
