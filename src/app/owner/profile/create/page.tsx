@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation"
 
 // Context & Firebase
 import { useAuth } from "@/context/AuthContext"
-import { type OwnerUser, updateUser } from "@/firebase/services/users"
+import { updateUser } from "@/firebase/services/users"
+import { type OwnerData } from "@/types/user"
 
 // Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button"
@@ -107,7 +108,7 @@ export default function CreateOwnerProfilePage() {
       const newProfilePictureUrl = newBlob.url
 
       // 2. Prepare data for Firebase update
-      const updatedData: Partial<OwnerUser> = {
+      const updatedData: Partial<OwnerData> = {
         name: formData.name,
         companyName: formData.companyName,
         contactNumber: formData.contactNumber,

@@ -16,7 +16,8 @@ import { Slider } from "@/components/ui/slider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Check, ArrowLeft, User, GraduationCap, Home, Smile } from "lucide-react"
 import type { PutBlobResult } from "@vercel/blob"
-import { type StudentUser, updateUser } from "@/firebase/services/users"
+import { updateUser } from "@/firebase/services/users"
+import { type StudentData } from "@/types/user"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
 
@@ -120,7 +121,7 @@ export default function CreateProfilePage() {
     setSuccess(null)
 
     try {
-      const updatedData: Partial<StudentUser> = {
+      const updatedData: Partial<StudentData> = {
         name: formData.name,
         university: formData.university,
         major: formData.major,

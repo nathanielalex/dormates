@@ -29,16 +29,16 @@ const highlightedIcon = new L.Icon({
 
 interface MapViewProps {
   listings: DormListing[];
-  hoveredListingId: number | null;
+  hoveredListingId: string | null;
 }
 
 const MapView = ({ listings, hoveredListingId }: MapViewProps) => {
-  const position: [number, number] = [34.0522, -118.2437]; // Default to Los Angeles
+  const position: [number, number] = [-6.223166299619275, 106.6490108387047]; // Default to Los Angeles
 
   return (
     <MapContainer
       center={position}
-      zoom={12}
+      zoom={17}
       scrollWheelZoom={false}
       style={{ height: "100%", width: "100%" }}
     >

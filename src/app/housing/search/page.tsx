@@ -1,7 +1,8 @@
 "use client";
+
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import {
   Select,
@@ -19,149 +20,193 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ArrowLeft, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
 import MapView from "@/components/MapView";
 import Navigation from "@/components/ui/nav";
 import Link from "next/link";
-
-// Define the type for a listing
-export interface DormListing {
-  id: number;
-  title: string;
-  price: number;
-  address: string;
-  bedrooms: number;
-  bathrooms: number;
-  imageUrl: string;
-  coordinates: [number, number];
-  amenities: string[];
-}
-
-// Mock Data
-const mockListings: DormListing[] = [
-  {
-    id: 1,
-    title: "Modern Downtown Loft",
-    price: 1200,
-    address: "123 University Ave, Los Angeles",
-    bedrooms: 2,
-    bathrooms: 2,
-    imageUrl: "/room.jpg",
-    coordinates: [34.0522, -118.2437],
-    amenities: ["wifi", "laundry"],
-  },
-  {
-    id: 2,
-    title: "Cozy Campus-Side Studio",
-    price: 850,
-    address: "456 College St, Los Angeles",
-    bedrooms: 1,
-    bathrooms: 1,
-    imageUrl: "/room.jpg",
-    coordinates: [34.0625, -118.255],
-    amenities: ["wifi", "parking"],
-  },
-  {
-    id: 3,
-    title: "Spacious 3-Bedroom Flat",
-    price: 1800,
-    address: "789 Student Way, Los Angeles",
-    bedrooms: 3,
-    bathrooms: 2,
-    imageUrl: "/room.jpg",
-    coordinates: [34.0488, -118.2518],
-    amenities: ["wifi", "laundry", "gym"],
-  },
-  {
-    id: 4,
-    title: "Sunny Apartment with Balcony",
-    price: 1100,
-    address: "101 Dorm Row, Los Angeles",
-    bedrooms: 2,
-    bathrooms: 1,
-    imageUrl: "/room.jpg",
-    coordinates: [34.0581, -118.2389],
-    amenities: ["wifi", "laundry", "parking"],
-  },
-];
+import { getAllProperties } from "@/firebase/services/property";
+import type { Property } from "@/types/property";
 
 export default function SearchAndFilterPage() {
-  const [hoveredListingId, setHoveredListingId] = useState<number | null>(null);
+  const [hoveredListingId, setHoveredListingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const Filters = () => (
-    <div className="space-y-6">
-      <div>
-        <h3 className="font-semibold mb-2">Price Range</h3>
-        <Slider defaultValue={[900]} max={2500} step={50} />
-        <div className="flex justify-between text-sm text-muted-foreground mt-1">
-          <span>$500</span>
-          <span>$2500+</span>
+  // Filter states
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+  const [priceBounds, setPriceBounds] = useState<[number, number]>([0, 10000]);
+  const [propertyType, setPropertyType] = useState<string>("any");
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+
+  // Fetch all properties once on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getAllProperties();
+        setProperties(data);
+        setFilteredProperties(data);
+
+        // Dynamically adjust price slider range
+        if (data.length > 0) {
+          const prices = data.map((p) => p.rent?.amount || 0);
+          const min = Math.min(...prices);
+          const max = Math.max(...prices);
+          setPriceBounds([min, max]);
+          setPriceRange([min, max]);
+        }
+      } catch (error) {
+        console.error("Error fetching properties:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Main filtering logic
+  useEffect(() => {
+    if (!properties.length) return;
+
+    let filtered = [...properties];
+
+    // ✅ Search by title, city, or street
+    if (searchQuery.trim()) {
+      const lower = searchQuery.toLowerCase();
+      filtered = filtered.filter(
+        (p) =>
+          p.title?.toLowerCase().includes(lower) ||
+          p.address?.city?.toLowerCase().includes(lower) ||
+          p.address?.street?.toLowerCase().includes(lower)
+      );
+    }
+
+    // ✅ Price range (only if valid)
+    filtered = filtered.filter((p) => {
+      const price = p.rent?.amount ?? 0;
+      return price >= priceRange[0] && price <= priceRange[1];
+    });
+
+    // ✅ Property type
+    if (propertyType !== "any") {
+      filtered = filtered.filter(
+        (p) =>
+          p.propertyType &&
+          p.propertyType.toLowerCase() === propertyType.toLowerCase()
+      );
+    }
+
+    // ✅ Amenities (must include all selected)
+    if (selectedAmenities.length > 0) {
+      filtered = filtered.filter((p) => {
+        const propertyAmenities = p.amenities?.map((a) => a.toLowerCase()) || [];
+        return selectedAmenities.every((a) =>
+          propertyAmenities.includes(a.toLowerCase())
+        );
+      });
+    }
+
+    setFilteredProperties(filtered);
+  }, [searchQuery, priceRange, propertyType, selectedAmenities, properties]);
+
+  // Filter UI component
+  const Filters = () => {
+    const amenitiesList = ["wifi", "laundry", "parking", "gym"];
+
+    const handleAmenityToggle = (amenity: string) => {
+      setSelectedAmenities((prev) =>
+        prev.includes(amenity)
+          ? prev.filter((a) => a !== amenity)
+          : [...prev, amenity]
+      );
+    };
+
+    return (
+      <div className="space-y-6">
+        <div>
+          <h3 className="font-semibold mb-2">Price Range</h3>
+          <Slider
+            min={priceBounds[0]}
+            max={priceBounds[1]}
+            step={50}
+            value={priceRange}
+            onValueChange={(v) => setPriceRange(v as [number, number])}
+          />
+          <div className="flex justify-between text-sm text-muted-foreground mt-1">
+            <span>${priceRange[0]}</span>
+            <span>${priceRange[1]}+</span>
+          </div>
         </div>
-      </div>
-      <div>
-        <h3 className="font-semibold mb-2">Bedrooms</h3>
-        <Select>
-          <SelectTrigger>
-            <SelectValue placeholder="Any" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="any">Any</SelectItem>
-            <SelectItem value="1">1 Bedroom</SelectItem>
-            <SelectItem value="2">2 Bedrooms</SelectItem>
-            <SelectItem value="3">3+ Bedrooms</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <h3 className="font-semibold mb-2">Amenities</h3>
-        <div className="flex flex-row gap-4">
-          <div className="flex items-center space-x-2">
-            <Checkbox id="wifi" />
-            <label htmlFor="wifi" className="text-sm font-medium">
-              Wi-Fi Included
-            </label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Checkbox id="laundry" />
-            <label htmlFor="laundry" className="text-sm font-medium">
-              In-unit Laundry
-            </label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Checkbox id="parking" />
-            <label htmlFor="parking" className="text-sm font-medium">
-              Parking
-            </label>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Checkbox id="gym" />
-            <label htmlFor="gym" className="text-sm font-medium">
-              Gym Access
-            </label>
+
+        <div>
+          <h3 className="font-semibold mb-2">Property Type</h3>
+          <Select
+            value={propertyType}
+            onValueChange={(v) => setPropertyType(v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Any" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any</SelectItem>
+              <SelectItem value="apartment">Apartment</SelectItem>
+              <SelectItem value="house">House</SelectItem>
+              <SelectItem value="dorm">Dorm</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <h3 className="font-semibold mb-2">Amenities</h3>
+          <div className="flex flex-row gap-4 flex-wrap">
+            {amenitiesList.map((a) => (
+              <div key={a} className="flex items-center space-x-2">
+                <Checkbox
+                  id={a}
+                  checked={selectedAmenities.includes(a)}
+                  onCheckedChange={() => handleAmenityToggle(a)}
+                />
+                <label htmlFor={a} className="text-sm font-medium capitalize">
+                  {a}
+                </label>
+              </div>
+            ))}
           </div>
         </div>
+
+        <Button
+          className="w-full"
+          variant="secondary"
+          onClick={() => {
+            setSearchQuery("");
+            setPropertyType("any");
+            setSelectedAmenities([]);
+            setPriceRange(priceBounds);
+          }}
+        >
+          Reset Filters
+        </Button>
       </div>
-      <Button className="w-full">Apply Filters</Button>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="bg-background text-foreground flex flex-col h-screen">
       {/* Header with Search Bar */}
       <Navigation
         showSearch={true}
-        searchPlaceholder="Search by University or City..."
+        searchPlaceholder="Search by University, City, or Address..."
         onSearchChange={setSearchQuery}
       />
 
-         <Link href="/user/dashboard">
-          <Button variant="ghost" size="sm" className="mb-4 -ml-2">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back 
-          </Button>
-        </Link>
-      {/* Main Content */}
+      <Link href="/user/dashboard">
+        <Button variant="ghost" size="sm" className="mb-4 -ml-2">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </Button>
+      </Link>
+
+      {/* Main Layout */}
       <main className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Sidebar (Filters & Listings) */}
         <aside className="w-full lg:w-[450px] xl:w-[550px] border-r flex flex-col">
@@ -183,56 +228,71 @@ export default function SearchAndFilterPage() {
               </SheetContent>
             </Sheet>
           </div>
-          {/* Filters for Desktop */}
+
+          {/* Filters (desktop) */}
           <div className="p-4 border-b hidden lg:block">
             <Filters />
           </div>
 
-          {/* Listings */}
+          {/* Property listings */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {mockListings.map((listing) => (
-              <Link key={listing.id} href={`/housing/${listing.id}`}>
-                <Card
-                  className="overflow-hidden cursor-pointer transition-all hover:shadow-lg"
-                  onMouseEnter={() => setHoveredListingId(listing.id)}
-                  onMouseLeave={() => setHoveredListingId(null)}
-                >
-                  <div className="flex">
-                    <div className="w-1/3">
-                      <img
-                        src={listing.imageUrl}
-                        alt={listing.title}
-                        width={150}
-                        height={150}
-                        className="object-cover h-full w-full"
-                      />
-                    </div>
-                    <div className="w-2/3 p-4">
-                      <h3 className="font-bold text-lg">{listing.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {listing.address}
-                      </p>
-                      <div className="flex items-center space-x-4 text-sm mt-2">
-                        <span>{listing.bedrooms} bed</span>
-                        <span>{listing.bathrooms} bath</span>
+            {loading ? (
+              <p>Loading properties...</p>
+            ) : filteredProperties.length === 0 ? (
+              <p>No properties found.</p>
+            ) : (
+              filteredProperties.map((property) => (
+                <Link key={property.id} href={`/housing/${property.id}`}>
+                  <Card
+                    className="overflow-hidden cursor-pointer transition-all hover:shadow-lg"
+                    onMouseEnter={() => setHoveredListingId(property.id)}
+                    onMouseLeave={() => setHoveredListingId(null)}
+                  >
+                    <div className="flex">
+                      <div className="w-1/3">
+                        <img
+                          src={property.photos?.[0] || "/room.jpg"}
+                          alt={property.title}
+                          width={150}
+                          height={150}
+                          className="object-cover h-full w-full"
+                        />
                       </div>
-                      <p className="text-lg font-semibold text-primary mt-2">
-                        ${listing.price}
-                        <span className="text-sm font-normal text-muted-foreground">
-                          /month
-                        </span>
-                      </p>
+                      <div className="w-2/3 p-4">
+                        <h3 className="font-bold text-lg">{property.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {property.address.street}, {property.address.city}
+                        </p>
+                        <div className="flex items-center space-x-4 text-sm mt-2">
+                          <span>{property.totalRooms} bed</span>
+                          <span>{property.totalBathrooms} bath</span>
+                        </div>
+                        <p className="text-lg font-semibold text-primary mt-2">
+                          ${property.rent.amount}
+                          <span className="text-sm font-normal text-muted-foreground">
+                            /{property.rent.period}
+                          </span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
+                  </Card>
+                </Link>
+              ))
+            )}
           </div>
         </aside>
 
+        {/* Map Section */}
         <section className="flex-1 h-full hidden lg:block">
           <MapView
-            listings={mockListings}
+            listings={filteredProperties.map((p) => ({
+              id: p.id,
+              title: p.title,
+              coordinates: [
+                p.geoLocation.coordinates[1],
+                p.geoLocation.coordinates[0],
+              ],
+            }))}
             hoveredListingId={hoveredListingId}
           />
         </section>

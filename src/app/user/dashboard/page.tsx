@@ -184,7 +184,7 @@ const UserDashboardPage: NextPage = ({
                           {msg.text}
                         </p>
                       </div>
-                      <Button variant="secondary" size="sm">
+                      <Button variant="secondary" size="sm" className="border">
                         Reply
                       </Button>
                     </div>
