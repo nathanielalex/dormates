@@ -51,8 +51,8 @@ export function ListingForm({
   onCancel,
 }: ListingFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [photo, setPhoto] = useState<File|null>(null);
-  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [formData, setFormData] = useState<ListingFormData>({
     title: initialData?.title || "",
     description: initialData?.description || "",
@@ -95,35 +95,57 @@ export function ListingForm({
   const [newUtility, setNewUtility] = useState("");
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setPhoto(file)
-      setPhotoUrl(URL.createObjectURL(file));
-    }
+    const files = event.target.files;
+    if (!files) return;
+
+    const newFiles = Array.from(files);
+    const newUrls = newFiles.map((file) => URL.createObjectURL(file));
+
+    setPhotoFiles((prev) => [...prev, ...newFiles]);
+    setPhotoUrls((prev) => [...prev, ...newUrls]);
+
+    event.target.value = "";
   };
 
-  const handleSubmit = async(e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!photo) {
-      alert("please insert a photo");
+    if (photoFiles.length === 0) {
+      alert("Please upload at least one photo.");
       return;
     }
 
-    const response = await fetch(`/api/image/upload?filename=${photo.name}`, {
-      method: "POST",
-      body: photo,
-    });
+    try {
+      const uploadedUrls: string[] = [];
 
-    const newBlob = (await response.json()) as PutBlobResult;
-    const updatedFormData = {
-      ...formData,
-      photos: [...formData.photos, newBlob.url],
-    };
+      for (const file of photoFiles) {
+        const response = await fetch(
+          `/api/image/upload?filename=${file.name}`,
+          {
+            method: "POST",
+            body: file,
+          }
+        );
 
-    setFormData(updatedFormData);
+        if (!response.ok) {
+          throw new Error(`Failed to upload ${file.name}`);
+        }
 
-    onSubmit(updatedFormData); // pass the updated object here
+        const newBlob = (await response.json()) as PutBlobResult;
+        uploadedUrls.push(newBlob.url);
+      }
+
+      const updatedFormData = {
+        ...formData,
+        photos: [...formData.photos, ...uploadedUrls],
+      };
+
+      setFormData(updatedFormData);
+      onSubmit(updatedFormData); // pass the updated object
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("Failed to upload one or more photos.");
+    }
   };
 
   // Generic handler for adding items to an array in formData
@@ -652,6 +674,7 @@ export function ListingForm({
               ref={fileInputRef}
               onChange={handleFileChange}
               accept="image/*"
+              multiple // <-- This is the key change
               className="hidden"
             />
             <Button
@@ -662,14 +685,19 @@ export function ListingForm({
               Add Photo
             </Button>
           </div>
-          <div className="relative aspect-video rounded-lg overflow-hidden border max-w-xs">
-            {photoUrl && (
-              <img
-                src={photoUrl}
-                alt={`Property photo`}
-                className="w-full h-full object-cover"
-              />
-            )}
+          <div className="flex flex-wrap gap-4 mt-4">
+            {photoUrls.map((url, index) => (
+              <div
+                key={index}
+                className="relative aspect-video rounded-lg overflow-hidden border max-w-xs"
+              >
+                <img
+                  src={url}
+                  alt={`Property photo ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ))}
           </div>
         </div>
 
@@ -681,34 +709,10 @@ export function ListingForm({
           </p>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
-              <Label className="block text-sm font-medium mb-2">
-                Longitude
-              </Label>
-              <Input
-                type="number"
-                min="-180"
-                max="180"
-                value={formData.geoLocation.coordinates[0]}
-                onChange={(e) =>
-                  setFormData((p) => ({
-                    ...p,
-                    geoLocation: {
-                      ...p.geoLocation,
-                      coordinates: [
-                        Number(e.target.value), // new longitude
-                        p.geoLocation.coordinates[1], // keep latitude unchanged
-                      ],
-                    },
-                  }))
-                }
-                className="w-full input-style"
-                required
-              />
-            </div>
-            <div>
               <Label className="block text-sm font-medium mb-2">Latitude</Label>
               <Input
                 type="number"
+                step="any"
                 min="-90"
                 max="90"
                 value={formData.geoLocation.coordinates[1]}
@@ -720,6 +724,32 @@ export function ListingForm({
                       coordinates: [
                         p.geoLocation.coordinates[0], // keep latitude unchanged
                         Number(e.target.value), // new longitude
+                      ],
+                    },
+                  }))
+                }
+                className="w-full input-style"
+                required
+              />
+            </div>
+            <div>
+              <Label className="block text-sm font-medium mb-2">
+                Longitude
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                value={formData.geoLocation.coordinates[0]}
+                onChange={(e) =>
+                  setFormData((p) => ({
+                    ...p,
+                    geoLocation: {
+                      ...p.geoLocation,
+                      coordinates: [
+                        Number(e.target.value), // new longitude
+                        p.geoLocation.coordinates[1], // keep latitude unchanged
                       ],
                     },
                   }))

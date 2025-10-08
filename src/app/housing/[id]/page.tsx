@@ -152,7 +152,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
               className="w-full h-full object-cover"
             />
           </div>
-          {housingDetail.images.slice(1, 4).map((img, index) => (
+          {property.photos.slice(1, 4).map((img, index) => (
             <div
               key={index}
               className="relative rounded-xl overflow-hidden h-[196px]"
