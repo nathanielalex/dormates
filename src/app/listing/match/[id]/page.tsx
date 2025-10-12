@@ -1,127 +1,59 @@
 "use client";
+
+import { useEffect, useState } from "react";
+import { use } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+
 // Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import { use, useEffect, useRef } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Navigation from "@/components/ui/nav";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
-import { X, BedDouble, Bath, MapPin, Home, ThumbsUp } from "lucide-react";
-import { useState } from "react";
-import { GroupMemberWithUser, GroupWithMembersAndProperty } from "@/types/group";
+
+import {
+  X,
+  BedDouble,
+  Bath,
+  MapPin,
+  Home,
+  ThumbsUp,
+  ArrowLeft,
+} from "lucide-react";
+
+import Navigation from "@/components/ui/nav";
+import {
+  GroupMemberWithUser,
+  GroupWithMembersAndProperty,
+} from "@/types/group";
 import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group";
+import { getUserById } from "@/firebase/services/users";
 import { useAuth } from "@/context/AuthContext";
 import { DocumentReference } from "firebase/firestore";
 import { createApplication } from "@/firebase/services/application";
 import { ApplicationData } from "@/types/application";
 import { Loading } from "@/components/Loading";
 
-// --- TYPE DEFINITIONS & MOCK DATA ---
-interface RoommateProfile {
-  id: number;
-  name: string;
-  age: number;
-  university: string;
-  avatarUrl: string;
-  bio: string;
-  tags: string[];
-}
+import { cosineSimilarity } from "@/lib/cosine_sim";
+import { StudentData } from "@/types/user";
 
-interface HousingListing {
-  id: number;
-  title: string;
-  address: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  imageUrl: string;
-  tags: string[];
-  currentRoommates: RoommateProfile[];
-}
-
-const mockListings: HousingListing[] = [
-  {
-    id: 1,
-    title: "Modern Downtown Loft",
-    address: "123 University Ave",
-    price: 1200,
-    bedrooms: 3,
-    bathrooms: 2,
-    imageUrl: "/room.jpg",
-    tags: ["Near Campus", "Modern"],
-    currentRoommates: [
-      {
-        id: 101,
-        name: "Sarah",
-        age: 21,
-        university: "UCLA",
-        avatarUrl: "https://i.pravatar.cc/150?img=25",
-        bio: "Art history major who loves visiting museums and trying new cafes. I'm pretty clean and tend to be quiet during the week.",
-        tags: ["Quiet", "Clean", "Art Lover"],
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: "Cozy Campus-Side Studio",
-    address: "456 College St",
-    price: 850,
-    bedrooms: 1,
-    bathrooms: 1,
-    imageUrl: "/placeholder-2.jpg",
-    tags: ["Private", "Quiet Area"],
-    currentRoommates: [],
-  },
-  {
-    id: 3,
-    title: "Spacious 3-Bedroom Flat",
-    address: "789 Student Way",
-    price: 950,
-    bedrooms: 3,
-    bathrooms: 2,
-    imageUrl: "/placeholder-3.jpg",
-    tags: ["Social Hub", "Large Living Room"],
-    currentRoommates: [
-      {
-        id: 102,
-        name: "Alex",
-        age: 22,
-        university: "USC",
-        avatarUrl: "https://i.pravatar.cc/150?img=32",
-        bio: "Grad student in engineering. I'm usually busy with projects but I'm always down for a movie night or grabbing a bite.",
-        tags: ["Studious", "Night Owl", "Foodie"],
-      },
-      {
-        id: 103,
-        name: "Maria",
-        age: 20,
-        university: "USC",
-        avatarUrl: "https://i.pravatar.cc/150?img=31",
-        bio: "Transfer student studying communications. I love being active and exploring the city. Looking for friendly and respectful roommates!",
-        tags: ["Social", "Active", "Clean"],
-      },
-    ],
-  },
-];
-// --- END MOCK DATA ---
+type GroupWithSimilarity = GroupWithMembersAndProperty & {
+  similarityScore?: number;
+};
 
 export default function ListingMatchPage({
   params,
@@ -131,31 +63,141 @@ export default function ListingMatchPage({
   const { id } = use(params);
   const { user } = useAuth();
   const router = useRouter();
+
+  const [groups, setGroups] = useState<GroupWithSimilarity[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSaved, setIsSaved] = useState(false);
   const [lastSavedListing, setLastSavedListing] =
-    useState<GroupWithMembersAndProperty | null>(null);
-
+    useState<GroupWithSimilarity | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [selectedProfile, setSelectedProfile] =
     useState<GroupMemberWithUser | null>(null);
-
-  const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-
   const [docRef, setDocRef] = useState<DocumentReference | null>(null);
 
   useEffect(() => {
-    async function loadGroup() {
+    async function loadGroups() {
       try {
         setLoading(true);
+        console.log("Fetching groups for property ID:", id);
         const groupData = await fetchGroupAndMembersByPropertyId(id);
-        setGroups(groupData);
-        console.log(groupData);
+
+        if (!user) {
+          console.warn("No user logged in — showing raw groups");
+          setGroups(groupData);
+          setLoading(false);
+          return;
+        }
+
+        const currentUserDoc = await getUserById(user.uid);
+        if (!currentUserDoc || currentUserDoc.role !== "student") {
+          console.warn("Current user is not a student — skipping match");
+          setGroups(groupData);
+          setLoading(false);
+          return;
+        }
+
+        const currentUser = currentUserDoc as StudentData;
+
+        const normalize = (
+          val: number | null | undefined,
+          min: number,
+          max: number
+        ) => {
+          if (val === null || val === undefined || isNaN(val)) return 0.5; // neutral midpoint
+          return (val - min) / (max - min);
+        };
+
+        console.log("Starting cosine similarity computation...");
+
+        const groupWithSimilarity: GroupWithSimilarity[] = groupData.map(
+          (group) => {
+            const memberSimilarities = group.members
+              .filter((m) => m.user.role === "student")
+              .map((m) => {
+                const member = m.user as StudentData;
+
+                console.log(
+                  `Comparing ${currentUser.name} (User) vs ${member.name} (Member)`
+                );
+                console.log("User housing:", currentUser.housingPreferences);
+                console.log("Member housing:", member.housingPreferences);
+
+                const userBudget =
+                  currentUser.housingPreferences?.maxBudget ?? 0;
+                const memberBudget = member.housingPreferences?.maxBudget ?? 0;
+
+                const userLease = currentUser.housingPreferences?.leaseDuration;
+                const memberLease = member.housingPreferences?.leaseDuration;
+
+                const userVec = [
+                  normalize(userBudget, 100, 10000),
+                  normalize(userLease, 1, 36),
+                ];
+                const memberVec = [
+                  normalize(memberBudget, 100, 10000),
+                  normalize(memberLease, 1, 36),
+                ];
+
+                console.log("userVec:", userVec, "memberVec:", memberVec);
+
+                const lifestyleKeys: (keyof StudentData["lifestylePreferences"])[] =
+                  ["smoking", "pets", "quietHours"];
+
+                const lifestyleMatches = lifestyleKeys.map((key) => {
+                  const userVal = currentUser.lifestylePreferences[key];
+                  const memberVal = member.lifestylePreferences[key];
+                  return userVal === memberVal ? 1 : 0;
+                });
+
+                console.log("Lifestyle matches:", lifestyleMatches);
+
+                const combinedUserVec = [...userVec, ...lifestyleMatches];
+                const combinedMemberVec = [...memberVec, ...lifestyleMatches];
+
+                let sim = cosineSimilarity(combinedUserVec, combinedMemberVec);
+                
+                console.log(`Regular sim ${sim}`)
+                sim = (sim + 1) / 2;
+
+                console.log(
+                  `→ Normalized similarity between ${currentUser.name} and ${member.name}:`,
+                  sim
+                );
+
+                return sim;
+              });
+
+            const avgSimilarity =
+              memberSimilarities.length > 0
+                ? memberSimilarities.reduce((a, b) => a + b, 0) /
+                  memberSimilarities.length
+                : 0;
+
+            console.log(
+              "Group:",
+              group.groupName,
+              "Average similarity:",
+              avgSimilarity
+            );
+
+            return {
+              ...group,
+              similarityScore: avgSimilarity,
+            };
+          }
+        );
+
+        const sortedGroups = groupWithSimilarity.sort(
+          (a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0)
+        );
+
+        setGroups(sortedGroups);
+        console.log("Groups successfully ranked by similarity.");
         setError(null);
       } catch (err) {
-        console.error("Failed to fetch group:", err);
+        console.error("Failed to fetch or compute groups:", err);
         setError("Failed to load group data.");
         setGroups([]);
       } finally {
@@ -163,21 +205,20 @@ export default function ListingMatchPage({
       }
     }
 
-    loadGroup();
-  }, [id]);
+    loadGroups();
+  }, [id, user]);
 
-  if (loading) return <Loading message="Loading groups..."/>;
+  if (loading) return <Loading message="Loading groups..." />;
 
   const currentListing = groups[currentIndex];
 
-  const handleApply = async() => {
+  const handleApply = async () => {
     setLoading(true);
     setError(null);
     setDocRef(null);
     try {
-      if(!user) {
-        return
-      }
+      if (!user || !currentListing) return;
+
       const applicationData: Omit<
         ApplicationData,
         "status" | "submittedAt" | "reviewedAt" | "rejectionReason"
@@ -185,8 +226,11 @@ export default function ListingMatchPage({
         groupId: currentListing.id,
         applicantId: user.uid,
         propertyId: currentListing.propertyId,
-        ownerId: currentListing.creatorId
+        ownerId: currentListing.creatorId,
       };
+
+      console.log("Creating application:", applicationData);
+
       const newDocRef = await createApplication(applicationData);
       setDocRef(newDocRef);
     } catch (err) {
@@ -195,11 +239,13 @@ export default function ListingMatchPage({
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  const handleDecision = async(decision: "like" | "pass") => {
+  const handleDecision = async (decision: "like" | "pass") => {
     if (currentIndex >= groups.length) return;
-    const listing = groups[currentIndex]; //TODO: change this
+    const listing = groups[currentIndex];
+    console.log("User decision:", decision, "for listing:", listing.groupName);
+
     if (decision === "like") {
       await handleApply();
       setLastSavedListing(listing);
@@ -217,8 +263,6 @@ export default function ListingMatchPage({
     <>
       <div className="bg-muted/5 text-foreground flex flex-col h-screen overflow-hidden">
         <Navigation />
-
-        {/* Main Content Area */}
         <main className="flex-1 flex flex-col items-center justify-center p-4 px-6">
           <div className="w-full max-w-sm">
             <Button
@@ -230,9 +274,9 @@ export default function ListingMatchPage({
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back
             </Button>
+
             {currentListing ? (
               <>
-                {/* Listing Card */}
                 <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-2/5">
                     <img
@@ -241,6 +285,7 @@ export default function ListingMatchPage({
                       className="w-full h-full object-cover"
                     />
                   </div>
+
                   <CardContent className="p-3 flex-1 flex flex-col justify-between bg-card">
                     <div>
                       <h2 className="text-xl font-bold">
@@ -250,13 +295,25 @@ export default function ListingMatchPage({
                         <MapPin className="h-3 w-3 mr-1" />{" "}
                         {currentListing.property.address.street}
                       </p>
+
                       <p className="text-xl font-semibold text-primary mt-2">
                         {currentListing.property.rent.currency}
-                        {currentListing.property.rent.amount}{" "}
+                        {currentListing.property.rent.amount}
                         <span className="text-sm font-normal text-muted-foreground">
                           / {currentListing.property.rent.period}
                         </span>
                       </p>
+
+                      {currentListing.similarityScore !== undefined && (
+                        <p className="text-sm text-green-600 font-medium mt-1">
+                          Match:{" "}
+                          {Math.round(
+                            (currentListing.similarityScore ?? 0) * 100
+                          )}
+                          %
+                        </p>
+                      )}
+
                       <div className="flex items-center space-x-3 text-xs mt-1 text-foreground/80">
                         <span className="flex items-center gap-1">
                           <BedDouble className="h-3 w-3" />{" "}
@@ -288,7 +345,6 @@ export default function ListingMatchPage({
                                       <AvatarImage
                                         src={roommate.user.profilePictureUrl}
                                         alt={roommate.user.name}
-                                        className="object-cover"
                                       />
                                       <AvatarFallback>
                                         {roommate.user.name.charAt(0)}
@@ -329,7 +385,6 @@ export default function ListingMatchPage({
                   </CardContent>
                 </Card>
 
-                {/* Action Buttons */}
                 <div className="flex items-center justify-center space-x-6 mt-6">
                   <Button
                     onClick={() => handleDecision("pass")}
@@ -350,13 +405,6 @@ export default function ListingMatchPage({
                       fill="currentColor"
                     />
                   </Button>
-                  {/* <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-16 w-16 rounded-full shadow-md bg-white hover:bg-blue-100"
-                  >
-                    <Star className="h-8 w-8 text-blue-500" />
-                  </Button> */}
                 </div>
               </>
             ) : (
@@ -372,9 +420,7 @@ export default function ListingMatchPage({
         </main>
       </div>
 
-      {/* --- DIALOGS --- */}
-
-      {/* "Listing Saved" Dialog */}
+      {/* Saved Listing Dialog */}
       <Dialog open={isSaved} onOpenChange={setIsSaved}>
         <DialogContent className="sm:max-w-md text-center p-8">
           <DialogHeader className="text-center">
@@ -407,7 +453,7 @@ export default function ListingMatchPage({
         </DialogContent>
       </Dialog>
 
-      {/* "Profile Detail" Dialog */}
+      {/* Profile Dialog */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="sm:max-w-md p-0">
           {selectedProfile && (
@@ -418,7 +464,6 @@ export default function ListingMatchPage({
                     <AvatarImage
                       src={selectedProfile.user.profilePictureUrl}
                       alt={selectedProfile.user.name}
-                      className="object-cover"
                     />
                     <AvatarFallback>
                       {selectedProfile.user.name.slice(0, 2)}
@@ -426,7 +471,7 @@ export default function ListingMatchPage({
                   </Avatar>
                   <div>
                     <DialogTitle className="text-2xl">
-                      {selectedProfile.user.name},{/* TODO: add age */}
+                      {selectedProfile.user.name}
                     </DialogTitle>
                     <DialogDescription>
                       {selectedProfile.user.role === "student" &&
@@ -435,6 +480,7 @@ export default function ListingMatchPage({
                   </div>
                 </div>
               </DialogHeader>
+
               <div className="px-6 pb-6 space-y-4">
                 <Separator />
                 <p className="text-sm text-muted-foreground">
@@ -442,11 +488,6 @@ export default function ListingMatchPage({
                     selectedProfile.user.bio}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {/* {selectedProfile.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary">
-                      {tag}
-                    </Badge>
-                  ))} */}
                   <Badge variant="secondary">
                     {selectedProfile.user.role === "student" &&
                       selectedProfile.user.lifestylePreferences.pets}
@@ -461,14 +502,6 @@ export default function ListingMatchPage({
                   </Badge>
                 </div>
               </div>
-              {/* <DialogFooter className="p-4 bg-muted/50">
-                <Button
-                  className="w-full"
-                  onClick={() => setIsProfileOpen(false)}
-                >
-                  <MessageSquare className="mr-2 h-4 w-4" /> Send Message
-                </Button>
-              </DialogFooter> */}
             </>
           )}
         </DialogContent>
