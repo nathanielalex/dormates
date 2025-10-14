@@ -14,7 +14,7 @@ import { fetchApplicationsForOwner } from '@/firebase/services/application';
 export function OwnerDashboard() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'listings' | 'applications'>('listings');
-  const [listings, setListings] = useState<RentalListing[]>([]);
+  const [listings, ] = useState<RentalListing[]>([]);
   const [applications, setApplications] = useState<ApplicationRental[]>([]);
   const [stats, setStats] = useState<OwnerDashboardStats>({
     totalListings: 0,
@@ -22,7 +22,7 @@ export function OwnerDashboard() {
     totalApplications: 0,
     pendingApplications: 0,
   });
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboardData = async () => {

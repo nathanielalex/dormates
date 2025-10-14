@@ -20,6 +20,8 @@ import { updateUser } from "@/firebase/services/users"
 import { type StudentData } from "@/types/user"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
+import { Loading } from "@/components/Loading"
+import { toast } from "sonner"
 
 // --- FORM DATA STATE INTERFACE ---
 interface ProfileFormData {
@@ -60,7 +62,7 @@ export default function CreateProfilePage() {
     quietHours: "10 PM - 8 AM",
   })
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
+  // const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileFormData, string>>>({})
 
@@ -118,7 +120,7 @@ export default function CreateProfilePage() {
 
     setLoading(true)
     setError(null)
-    setSuccess(null)
+    // setSuccess(null)
 
     try {
       const updatedData: Partial<StudentData> = {
@@ -183,7 +185,7 @@ export default function CreateProfilePage() {
       }
 
       await updateUser(user.uid, updatedData)
-      setSuccess("Profile updated successfully!")
+      toast("Profile updated successfully!")
       setTimeout(() => router.push("/dashboard"), 2000)
     } catch (error) {
       console.error("Error submitting profile:", error)
@@ -192,6 +194,8 @@ export default function CreateProfilePage() {
       setLoading(false)
     }
   }
+
+  if (loading) return <Loading message="Submitting..."/>
 
   const StepIndicator = () => (
     <div className="flex justify-center items-center space-x-2 md:space-x-4 mb-8">

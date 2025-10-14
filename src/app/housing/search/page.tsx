@@ -25,6 +25,7 @@ import Navigation from "@/components/ui/nav";
 import Link from "next/link";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
+import Image from "next/image";
 
 export type DormListing = {
   id: string;
@@ -324,10 +325,11 @@ export default function SearchAndFilterPage() {
                             <div className="flex flex-col gap-2.5 p-3">
                               {/* Property Image */}
                               <div className="relative h-40 w-full overflow-hidden rounded-lg">
-                                <img
+                                <Image
                                   src={property.photos?.[0] || "/room.jpg"}
                                   alt={property.title || "Property"}
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                  fill
+                                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                                 />
                                 <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium capitalize text-foreground shadow-sm">
                                   {propertyTypeLabel}

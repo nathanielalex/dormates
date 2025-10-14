@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { use } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 
 // Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
@@ -43,13 +42,15 @@ import {
 import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group";
 import { getUserById } from "@/firebase/services/users";
 import { useAuth } from "@/context/AuthContext";
-import { DocumentReference } from "firebase/firestore";
+// import { DocumentReference } from "firebase/firestore";
 import { createApplication } from "@/firebase/services/application";
 import { ApplicationData } from "@/types/application";
 import { Loading } from "@/components/Loading";
 
 import { cosineSimilarity } from "@/lib/cosine_sim";
 import { StudentData } from "@/types/user";
+import Image from "next/image";
+import ErrorPageComponent from "@/components/Error";
 
 type GroupWithSimilarity = GroupWithMembersAndProperty & {
   similarityScore?: number;
@@ -74,7 +75,7 @@ export default function ListingMatchPage({
     useState<GroupMemberWithUser | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [docRef, setDocRef] = useState<DocumentReference | null>(null);
+  // const [docRef, setDocRef] = useState<DocumentReference | null>(null);
 
   useEffect(() => {
     async function loadGroups() {
@@ -209,13 +210,14 @@ export default function ListingMatchPage({
   }, [id, user]);
 
   if (loading) return <Loading message="Loading groups..." />;
+  if (error) return <ErrorPageComponent message={error} />;
 
   const currentListing = groups[currentIndex];
 
   const handleApply = async () => {
     setLoading(true);
     setError(null);
-    setDocRef(null);
+    // setDocRef(null);
     try {
       if (!user || !currentListing) return;
 
@@ -230,9 +232,9 @@ export default function ListingMatchPage({
       };
 
       console.log("Creating application:", applicationData);
-
-      const newDocRef = await createApplication(applicationData);
-      setDocRef(newDocRef);
+      await createApplication(applicationData);
+      // const newDocRef = await createApplication(applicationData);
+      // setDocRef(newDocRef);
     } catch (err) {
       setError("Failed to create application. Please try again.");
       console.error(err);
@@ -279,10 +281,11 @@ export default function ListingMatchPage({
               <>
                 <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-2/5">
-                    <img
+                    <Image
                       src={currentListing.property.photos[0]}
                       alt={currentListing.property.title}
-                      className="w-full h-full object-cover"
+                      fill
+                      className="object-cover"
                     />
                   </div>
 

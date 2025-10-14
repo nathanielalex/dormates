@@ -44,6 +44,7 @@ import { fetchGroupAndMembersByCreatorId } from "@/firebase/services/group";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
+import ErrorPageComponent from "@/components/Error";
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 // interface Member {
@@ -137,6 +138,7 @@ const MyGroupsPage: NextPage = () => {
   }, [user]);
 
   if (loading) return <Loading message="Loading group data..."/>;
+  if (error) return <ErrorPageComponent message={error}/>;
 
   return (
     <div className="bg-muted/5 min-h-screen">

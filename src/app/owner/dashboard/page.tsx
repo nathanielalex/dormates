@@ -1,7 +1,4 @@
 import { OwnerDashboard } from '@/components/owner-dashboard/OwnerDashboard';
-import { Button } from "@/components/ui/button";
-import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import Link from 'next/link';
 
 export default function OwnerDashboardPage() {
   return (

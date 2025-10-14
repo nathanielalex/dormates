@@ -1,6 +1,6 @@
 // src/components/owner-dashboard/ApplicationsManager.tsx
-import { useState } from 'react';
-import { Search, Filter, User, Users, Mail, Phone, Calendar } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search, User, Users, Mail, Phone, Calendar } from 'lucide-react';
 import { ApplicationRental, RentalListing } from '@/types';
 
 
@@ -180,6 +180,15 @@ export function ApplicationsManager({
     
     return matchesSearch && matchesStatus && matchesListing;
   });
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setApplications(dummyApplications)
+    };
+
+    fetchData();
+  }, []);
+
 
   const getStatusColor = (status: ApplicationRental["status"]) => {
     switch (status) {

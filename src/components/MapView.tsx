@@ -7,7 +7,9 @@ import { DormListing } from "@/app/housing/search/page";
 import "leaflet/dist/leaflet.css";
 
 // Fix for default icon issue with Webpack
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+// delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: () => void })
+  ._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl:
     "https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png",

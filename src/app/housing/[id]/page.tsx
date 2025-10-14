@@ -21,6 +21,7 @@ import { use, useEffect, useState } from "react";
 import { Rating } from "@/types/property";
 import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
 import SingleMapView from "@/components/SingleMapView";
+import Image from "next/image";
 // --- MOCK DATA FOR DETAIL PAGE ---
 // In a real app, you would fetch this based on the [id] param
 const housingDetail = {
@@ -146,10 +147,11 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
         {/* Image Gallery */}
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[400px]">
-            <img
+            <Image
               src={property.photos[0]}
               alt="Main listing image"
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
             />
           </div>
           {property.photos.slice(1, 4).map((img, index) => (
@@ -157,10 +159,11 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
               key={index}
               className="relative rounded-xl overflow-hidden h-[196px]"
             >
-              <img
+              <Image
                 src={img}
                 alt={`Listing image ${index + 2}`}
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
               />
             </div>
           ))}

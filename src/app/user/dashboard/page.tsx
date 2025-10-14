@@ -20,7 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SearchIcon, MapPin } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import Navigation from "@/components/ui/nav";
 import MapView from "@/components/MapView";
 import { getAllProperties } from "@/firebase/services/property";
@@ -28,11 +28,11 @@ import type { Property } from "@/types/property";
 import { fetchGroupsByUserId } from "@/firebase/services/group";
 import type { GroupWithMembersAndProperty } from "@/types/group";
 
-interface Member {
-  id: number;
-  name: string;
-  avatarUrl: string;
-}
+// interface Member {
+//   id: number;
+//   name: string;
+//   avatarUrl: string;
+// }
 
 // --- MOCK DATA (for other sections) ---
 const recentMatches = [
@@ -41,11 +41,11 @@ const recentMatches = [
   { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
 ];
 
-interface NavigationProps {
-  showSearch?: boolean;
-  searchPlaceholder?: string;
-  onSearchChange?: (value: string) => void;
-}
+// interface NavigationProps {
+//   showSearch?: boolean;
+//   searchPlaceholder?: string;
+//   onSearchChange?: (value: string) => void;
+// }
 
 const recentMessages = [
   {
@@ -58,11 +58,7 @@ const recentMessages = [
 
 // --- END MOCK DATA ---
 
-const UserDashboardPage: NextPage = ({
-  showSearch = false,
-  searchPlaceholder = "Search Housing...",
-  onSearchChange,
-}: NavigationProps) => {
+const UserDashboardPage: NextPage = () => {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [listings, setListings] = useState<Property[]>([]);

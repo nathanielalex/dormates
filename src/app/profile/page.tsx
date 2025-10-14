@@ -23,8 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Save, Loader2 } from "lucide-react";
+import { Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { OwnerData, StudentData, UserAccount } from "@/types/user";
@@ -37,7 +36,7 @@ const ProfilePage: NextPage = () => {
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  // const [uploading, setUploading] = useState(false);
 
   // Form state for Student
   const [name, setName] = useState("");
@@ -81,6 +80,7 @@ const ProfilePage: NextPage = () => {
             setSmoking(studentData.lifestylePreferences.smoking || "No");
             setPets(studentData.lifestylePreferences.pets || "No");
             setQuietHours(studentData.lifestylePreferences.quietHours || "10 PM - 8 AM");
+            setProfilePictureUrl(studentData.profilePictureUrl || "")
           } else if (data.role === "owner") {
             const ownerData = data as OwnerData;
             setCompanyName(ownerData.companyName || "");

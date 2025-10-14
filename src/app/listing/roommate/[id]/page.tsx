@@ -4,9 +4,8 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import { use, useEffect, useRef } from "react";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { use, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 import {
@@ -20,65 +19,66 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { X, MessageSquare, ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { Loading } from "@/components/Loading";
-import { Application, ApplicationWithUser } from "@/types/application";
+import { ApplicationWithUser } from "@/types/application";
 import {
   fetchApplicationsForGroup,
   updateApplicationStatus,
 } from "@/firebase/services/application";
-import { DocumentReference } from "firebase/firestore";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { createChatRoom } from "@/firebase/services/chat";
+import Image from "next/image";
+import ErrorPageComponent from "@/components/Error";
 
 // --- TYPE DEFINITION & MOCK DATA ---
-interface RoommateProfile {
-  id: number;
-  name: string;
-  age: number;
-  university: string;
-  images: string[];
-  bio: string;
-  tags: string[];
-}
+// interface RoommateProfile {
+//   id: number;
+//   name: string;
+//   age: number;
+//   university: string;
+//   images: string[];
+//   bio: string;
+//   tags: string[];
+// }
 
-const mockProfiles: RoommateProfile[] = [
-  {
-    id: 4,
-    name: "Mike",
-    age: 22,
-    university: "UCLA",
-    images: ["/man.jpg"],
-    bio: "Computer Science major. I enjoy gaming, hiking on weekends, and exploring new coffee shops.",
-    tags: ["Gamer", "Social", "Night Owl"],
-  },
-  {
-    id: 3,
-    name: "Jessica",
-    age: 21,
-    university: "UCLA",
-    images: ["/jessica.jpg"],
-    bio: "Pre-med student, so I study a lot! I like to keep my space tidy and am looking for the same.",
-    tags: ["Studious", "Clean", "Non-Smoker"],
-  },
-  {
-    id: 2,
-    name: "David",
-    age: 19,
-    university: "LMU",
-    images: ["/david.jpg"],
-    bio: "Art student who loves to paint and listen to music. Pretty laid back and easygoing.",
-    tags: ["Creative", "Music Lover", "Social"],
-  },
-  {
-    id: 1,
-    name: "Emily",
-    age: 20,
-    university: "USC",
-    images: ["/emily.jpg"],
-    bio: "Business major, love trying new restaurants and staying active. Hope to find a roommate who is also a friend!",
-    tags: ["Foodie", "Active", "Clean"],
-  },
-];
+// const mockProfiles: RoommateProfile[] = [
+//   {
+//     id: 4,
+//     name: "Mike",
+//     age: 22,
+//     university: "UCLA",
+//     images: ["/man.jpg"],
+//     bio: "Computer Science major. I enjoy gaming, hiking on weekends, and exploring new coffee shops.",
+//     tags: ["Gamer", "Social", "Night Owl"],
+//   },
+//   {
+//     id: 3,
+//     name: "Jessica",
+//     age: 21,
+//     university: "UCLA",
+//     images: ["/jessica.jpg"],
+//     bio: "Pre-med student, so I study a lot! I like to keep my space tidy and am looking for the same.",
+//     tags: ["Studious", "Clean", "Non-Smoker"],
+//   },
+//   {
+//     id: 2,
+//     name: "David",
+//     age: 19,
+//     university: "LMU",
+//     images: ["/david.jpg"],
+//     bio: "Art student who loves to paint and listen to music. Pretty laid back and easygoing.",
+//     tags: ["Creative", "Music Lover", "Social"],
+//   },
+//   {
+//     id: 1,
+//     name: "Emily",
+//     age: 20,
+//     university: "USC",
+//     images: ["/emily.jpg"],
+//     bio: "Business major, love trying new restaurants and staying active. Hope to find a roommate who is also a friend!",
+//     tags: ["Foodie", "Active", "Clean"],
+//   },
+// ];
 // --- END MOCK DATA ---
 
 export default function ButtonMatchPage({
@@ -119,6 +119,7 @@ export default function ButtonMatchPage({
   }, [id]);
 
   if (loading) return <Loading message="Loading applications..." />;
+  if (error) return <ErrorPageComponent message={error} />;
   if (!user) return <p>please log in</p>;
 
   const currentProfile = applications[currentIndex];
@@ -181,10 +182,14 @@ export default function ButtonMatchPage({
               {/* Profile Card */}
               <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                 <div className="relative h-3/5">
-                  <img
-                    src={currentProfile.user.profilePictureUrl}
+                  <Image
+                    src={
+                      currentProfile.user.profilePictureUrl ||
+                      "/house-1.jpg"
+                    }
                     alt={currentProfile.user.name}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                 </div>
 

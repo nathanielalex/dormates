@@ -4,9 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 import {
@@ -19,6 +17,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { X, MessageSquare, ThumbsUp } from "lucide-react";
 import { useState } from "react";
+import Image from "next/image";
 
 // --- TYPE DEFINITION & MOCK DATA ---
 interface RoommateProfile {
@@ -86,7 +85,7 @@ export default function ButtonMatchPage() {
     const profile = mockProfiles[currentIndex];
 
     // Simulate a match on 1/3 of "like" clicks for demo purposes
-    if (decision === "like" && Math.random() < 0.33) {
+    if (decision === "like") {
       setLastMatchedProfile(profile);
       setIsMatch(true);
     }
@@ -111,10 +110,11 @@ export default function ButtonMatchPage() {
               {/* Profile Card */}
               <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                 <div className="relative h-3/5">
-                  <img
+                  <Image
                     src={currentProfile.images[0]}
                     alt={currentProfile.name}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                 </div>
 

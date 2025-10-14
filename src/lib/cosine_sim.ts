@@ -1,4 +1,4 @@
-import { StudentData } from "@/types/user";
+// import { StudentData } from "@/types/user";
 
 export function cosineSimilarity(vecA: number[], vecB: number[]): number {
   const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);

@@ -11,6 +11,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import ErrorPageComponent from "../Error";
 
 export function ListingsManager() {
   const auth = useAuth();
@@ -90,13 +91,14 @@ export function ListingsManager() {
     }
   };
 
-  const handleToggleAvailability = (id: string, currentStatus: boolean) => {
-    // onUpdateListing(id, { isAvailable: !currentStatus });
-  };
+  // const handleToggleAvailability = (id: string, currentStatus: boolean) => {
+  //   onUpdateListing(id, { isAvailable: !currentStatus });
+  // };
 
   if (loading) {
     return <div>Loading...</div>;
   }
+  if (error) return <ErrorPageComponent message={error}/>
 
   return (
     <div className="space-y-6">
@@ -149,9 +151,9 @@ export function ListingsManager() {
                     </p>
                   </div>
                   <button
-                    onClick={() =>
-                      handleToggleAvailability(listing.id, listing.isAvailable)
-                    }
+                    // onClick={() =>
+                    //   handleToggleAvailability(listing.id, listing.isAvailable)
+                    // }
                     className="p-1 rounded hover:bg-accent transition-colors ml-2"
                     title={
                       listing.isAvailable

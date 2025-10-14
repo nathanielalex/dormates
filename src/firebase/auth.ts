@@ -123,7 +123,7 @@ export async function signInWithGoogleOwner(): Promise<{
       try {
         await createUser(user.uid, ownerUser);
       } catch (error) {
-        console.log("User document already exists");
+        console.log("User document already exists: ", error);
       }
     }
 
@@ -181,7 +181,7 @@ export async function signInWithGoogle(): Promise<{
         await createUser(user.uid, studentUser);
       } catch (error) {
         // User document already exists, which is fine
-        console.log("User document already exists");
+        console.log("User document already exists: ", error);
       }
     }
 
@@ -242,7 +242,7 @@ export async function verifyPhoneCode(
       try {
         await createUser(user.uid, studentUser);
       } catch (error) {
-        console.log("User document already exists");
+        console.log("User document already exists: ", error);
       }
     }
 

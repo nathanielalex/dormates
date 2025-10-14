@@ -14,6 +14,7 @@ import {
 } from "../ui/select";
 import { Button } from "../ui/button";
 import { PutBlobResult } from "@vercel/blob";
+import Image from "next/image";
 
 // Helper to format Date/Timestamp to YYYY-MM-DD for date inputs
 const formatDateForInput = (date?: string | Date) => {
@@ -78,7 +79,7 @@ const buildInitialFormData = (initialData?: PropertyData): ListingFormData => ({
     coordinates: [
       initialData?.geoLocation?.coordinates?.[0] ?? 0,
       initialData?.geoLocation?.coordinates?.[1] ?? 0,
-    ],
+    ] as [number, number],
   },
 });
 
@@ -207,7 +208,7 @@ export function ListingForm({
         ...formData,
         geoLocation: {
           ...formData.geoLocation,
-          coordinates: [parsedLongitude, parsedLatitude],
+          coordinates: [parsedLongitude, parsedLatitude] as [number, number],
         },
         photos: [...formData.photos, ...uploadedUrls],
       };
@@ -765,10 +766,11 @@ export function ListingForm({
                 key={index}
                 className="relative aspect-video rounded-lg overflow-hidden border max-w-xs"
               >
-                <img
+                <Image
                   src={url}
                   alt={`Property photo ${index + 1}`}
-                  className="w-full h-full object-cover"
+                  fill
+                  className="object-cover"
                 />
               </div>
             ))}

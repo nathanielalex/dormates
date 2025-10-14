@@ -3,9 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Menu, Search, Send, ArrowLeft } from "lucide-react";
-import { use, useEffect, useRef } from "react";
-import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 import {
@@ -14,7 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -33,8 +30,8 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { useState } from "react";
-import { GroupWithMembers } from "@/types/group";
-import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group";
+import Image from "next/image";
+
 
 // --- TYPE DEFINITIONS & MOCK DATA ---
 interface RoommateProfile {
@@ -175,10 +172,11 @@ export default function ListingMatchPage() {
                 {/* Listing Card */}
                 <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-2/5">
-                    <img
+                    <Image
                       src={currentListing.imageUrl}
                       alt={currentListing.title}
-                      className="w-full h-full object-cover"
+                      fill
+                      className="object-cover"
                     />
                   </div>
                   <CardContent className="p-3 flex-1 flex flex-col justify-between bg-card">

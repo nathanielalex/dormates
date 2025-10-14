@@ -1,7 +1,7 @@
 "use client";
 
 import { NextPage } from "next";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 
 // Shadcn UI & Lucide Icons
@@ -24,7 +24,6 @@ import {
   BedDouble,
   Bath,
   Heart,
-  LayoutGrid as LayoutGridIcon,
   ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
@@ -34,6 +33,7 @@ import { fetchPropertiesByApplicantId } from "@/firebase/services/application";
 import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
+import Image from "next/image";
 
 // --- TYPE DEFINITION & MOCK DATA ---
 // interface SavedListing {
@@ -181,10 +181,11 @@ const SavedListingsPage: NextPage = () => {
       {layout === "grid" ? (
         <>
           <div className="relative h-48 overflow-hidden">
-            <img
+            <Image
               src={listing.photos[0]}
               alt={listing.title}
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
             />
           </div>
           <div className="flex flex-col flex-1 p-4">
@@ -236,10 +237,11 @@ const SavedListingsPage: NextPage = () => {
         <>
           {/* List Layout */}
           <div className="relative w-1/3 flex-shrink-0">
-            <img
+            <Image
               src={listing.photos[0]}
               alt={listing.title}
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
             />
           </div>
           <div className="flex flex-col flex-1 p-4">

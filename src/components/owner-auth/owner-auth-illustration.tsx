@@ -18,7 +18,7 @@ export function OwnerAuthIllustration({
   title,
   highlight,
   description,
-  imageQuery,
+  // imageQuery,
   backHref = "/",
   children,
 }: OwnerAuthIllustrationProps) {
