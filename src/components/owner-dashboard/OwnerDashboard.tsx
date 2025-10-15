@@ -6,7 +6,7 @@ import { DashboardHeader } from "./dashboardHeader";
 import { DashboardStats } from "./dashboardStats";
 import { ListingsManager } from "./listingManager";
 import { ApplicationsManager } from "./applicationManager";
-import { RentalListing, OwnerDashboardStats, ApplicationRental } from "@/types";
+import { OwnerDashboardStats, ApplicationRental } from "@/types";
 import { useAuth } from "@/context/AuthContext";
 import { getPropertiesByOwner } from "@/firebase/services/property";
 import { fetchApplicationsForOwner } from "@/firebase/services/application";

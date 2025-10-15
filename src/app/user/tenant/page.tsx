@@ -114,34 +114,54 @@ const MyGroupsPage: NextPage = () => {
               return (
                 <Card key={group.id} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle className="text-lg">{group.property.title}</CardTitle>
-                    <CardDescription className="line-clamp-2">{group.property.description}</CardDescription>
+                    <CardTitle className="text-lg">
+                      {group.property.title}
+                    </CardTitle>
+                    <CardDescription className="line-clamp-2">
+                      {group.property.description}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="flex-1 space-y-4">
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Group Status</h4>
+                      <h4 className="text-sm font-semibold mb-2">
+                        Group Status
+                      </h4>
                       <div className="flex items-center text-primary font-bold">
                         <Users className="mr-2 h-5 w-5" />
                         <span>
-                          {spotsLeft > 0 ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left` : "Group is full"}
+                          {spotsLeft > 0
+                            ? `${spotsLeft} ${
+                                spotsLeft === 1 ? "spot" : "spots"
+                              } left`
+                            : "Group is full"}
                         </span>
                       </div>
                     </div>
                     <Separator />
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Current Members ({group.currentSize}/{group.maxSize})</h4>
+                      <h4 className="text-sm font-semibold mb-2">
+                        Current Members ({group.currentSize}/{group.maxSize})
+                      </h4>
                       <div className="flex items-center -space-x-2">
                         <TooltipProvider>
                           {group.members.map((member) => (
                             <Tooltip key={member.userId}>
                               <TooltipTrigger>
                                 <Avatar className="border-2 border-background">
-                                  <AvatarImage src={member.user.profilePictureUrl} alt={member.user.name} />
-                                  <AvatarFallback>{member.user.name.charAt(0)}</AvatarFallback>
+                                  <AvatarImage
+                                    src={member.user.profilePictureUrl}
+                                    alt={member.user.name}
+                                  />
+                                  <AvatarFallback>
+                                    {member.user.name.charAt(0)}
+                                  </AvatarFallback>
                                 </Avatar>
                               </TooltipTrigger>
                               <TooltipContent>
-                                <p>{member.user.name}{member.userId === user.uid && " (You)"}</p>
+                                <p>
+                                  {member.user.name}
+                                  {member.userId === user.uid && " (You)"}
+                                </p>
                               </TooltipContent>
                             </Tooltip>
                           ))}
@@ -150,11 +170,19 @@ const MyGroupsPage: NextPage = () => {
                     </div>
                     <Separator />
                     <div>
-                      <h4 className="text-sm font-semibold mb-2">Group Preferences</h4>
+                      <h4 className="text-sm font-semibold mb-2">
+                        Group Preferences
+                      </h4>
                       <div className="flex flex-wrap gap-2">
-                        <Badge variant="secondary">{group.preferences.gender}</Badge>
-                        <Badge variant="secondary">{group.preferences.pets}</Badge>
-                        <Badge variant="secondary">{group.preferences.smoking}</Badge>
+                        <Badge variant="secondary">
+                          {group.preferences.gender}
+                        </Badge>
+                        <Badge variant="secondary">
+                          {group.preferences.pets}
+                        </Badge>
+                        <Badge variant="secondary">
+                          {group.preferences.smoking}
+                        </Badge>
                       </div>
                     </div>
                   </CardContent>
@@ -171,7 +199,9 @@ const MyGroupsPage: NextPage = () => {
                     {/* --- FIX ENDS HERE --- */}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         {isCreator && (
@@ -181,7 +211,9 @@ const MyGroupsPage: NextPage = () => {
                             <DropdownMenuSeparator />
                           </>
                         )}
-                        <DropdownMenuItem className="text-red-500">Leave Group</DropdownMenuItem>
+                        <DropdownMenuItem className="text-red-500">
+                          Leave Group
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </CardFooter>
@@ -193,7 +225,7 @@ const MyGroupsPage: NextPage = () => {
           <div className="text-center py-20 bg-card rounded-lg border">
             <Users className="mx-auto h-12 w-12 text-muted-foreground" />
             <h3 className="mt-4 text-lg font-semibold">
-              You haven't joined any groups yet
+              You haven&apos;t joined any groups yet
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Create or join a group to find your perfect roommates.
