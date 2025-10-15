@@ -193,7 +193,7 @@ const MyGroupsPage: NextPage = () => {
           <div className="text-center py-20 bg-card rounded-lg border">
             <Users className="mx-auto h-12 w-12 text-muted-foreground" />
             <h3 className="mt-4 text-lg font-semibold">
-              You haven't joined any groups yet
+              You haven&apos;t joined any groups yet
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Create or join a group to find your perfect roommates.

@@ -291,7 +291,7 @@ export default function ButtonMatchPage({
                 No new applicants!
               </h2>
               <p>
-                You've seen all the interested users for now. Check
+                You&apos;ve seen all the interested users for now. Check
                 back soon for new applicants.
               </p>
             </div>
