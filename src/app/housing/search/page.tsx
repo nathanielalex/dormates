@@ -144,8 +144,8 @@ export default function SearchAndFilterPage() {
             className="mb-1"
           />
           <div className="flex justify-between text-[10px] text-muted-foreground">
-            <span>${priceRange[0]}</span>
-            <span>${priceRange[1]}+</span>
+            <span>IDR {priceRange[0].toLocaleString()}</span>
+            <span>IDR {priceRange[1].toLocaleString()}</span>
           </div>
         </div>
 
@@ -350,9 +350,9 @@ export default function SearchAndFilterPage() {
                                   </h3>
                                   <div className="text-right">
                                     <p className="text-base font-bold text-primary">
-                                      ${rentAmount.toLocaleString()}
+                                      IDR {rentAmount.toLocaleString()}
                                     </p>
-                                    <p className="text-[10px] text-muted-foreground">/{rentPeriod}</p>
+                                    <p className="text-[10px] text-muted-foreground">/{rentPeriod.replace(/ly$/, "")}</p>
                                   </div>
                                 </div>
 

@@ -186,7 +186,7 @@ export default function CreateProfilePage() {
 
       await updateUser(user.uid, updatedData)
       toast("Profile updated successfully!")
-      setTimeout(() => router.push("/dashboard"), 2000)
+      setTimeout(() => router.push("/user/dashboard"), 2000)
     } catch (error) {
       console.error("Error submitting profile:", error)
       setError("Failed to update profile. Please try again.")

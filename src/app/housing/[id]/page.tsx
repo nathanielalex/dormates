@@ -245,9 +245,9 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
             <Card className="sticky top-24">
               <CardHeader>
                 <CardTitle className="text-2xl">
-                  {property.rent.currency} {property.rent.amount}{" "}
+                  {property.rent.currency} {property.rent.amount.toLocaleString()}{" "}
                   <span className="text-base font-normal text-muted-foreground">
-                    / {property.rent.period}
+                    / {property.rent.period.replace(/ly$/, "")}
                   </span>
                 </CardTitle>
               </CardHeader>
