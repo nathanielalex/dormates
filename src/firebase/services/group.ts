@@ -397,3 +397,46 @@ export async function fetchGroupsByUserId(
     (g): g is GroupWithMembersAndProperty => g !== null
   );
 }
+
+/**
+ * Accepts an applicant into a group, adding them to the members subcollection
+ * and updating the group's size. This is intended to be called when a group
+ * leader approves an application.
+ * @param groupId The ID of the group the applicant is joining.
+ * @param applicantId The ID of the user (applicant) to add to the group.
+ * @returns A promise that resolves on successful addition, or rejects if the group is full or doesn't exist.
+ */
+export async function acceptApplicantIntoGroup(
+  groupId: string,
+  applicantId: string
+): Promise<void> {
+  const groupDocRef = doc(db, "groups", groupId);
+  const memberDocRef = doc(db, "groups", groupId, "members", applicantId);
+
+  // Use a transaction to ensure that reading and writing data is an atomic operation,
+  // preventing race conditions where two users might join at the same time.
+  await runTransaction(db, async (transaction) => {
+    const groupDoc = await transaction.get(groupDocRef);
+    if (!groupDoc.exists()) {
+      throw new Error("Group does not exist!");
+    }
+
+    const groupData = groupDoc.data() as GroupData;
+    if (groupData.currentSize >= groupData.maxSize) {
+      throw new Error("Cannot add member: Group is already full!");
+    }
+
+    // 1. Update the main group document
+    const newSize = groupData.currentSize + 1;
+    const newStatus = newSize === groupData.maxSize ? "full" : "forming";
+
+    transaction.update(groupDocRef, {
+      currentSize: newSize,
+      status: newStatus,
+    });
+
+    // 2. Add the new member document to the 'members' subcollection.
+    // Firestore automatically creates the subcollection if it's the first member.
+    transaction.set(memberDocRef, { joinedAt: Timestamp.now() });
+  });
+}

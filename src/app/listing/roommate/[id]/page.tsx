@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
-import { use, useEffect } from "react";
+import { use, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav";
 import {
@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { X, MessageSquare, ThumbsUp } from "lucide-react";
-import { useState } from "react";
 import { Loading } from "@/components/Loading";
 import { ApplicationWithUser } from "@/types/application";
 import {
@@ -27,59 +26,9 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { createChatRoom } from "@/firebase/services/chat";
+import { acceptApplicantIntoGroup } from "@/firebase/services/group";
 import Image from "next/image";
 import ErrorPageComponent from "@/components/Error";
-
-// --- TYPE DEFINITION & MOCK DATA ---
-// interface RoommateProfile {
-//   id: number;
-//   name: string;
-//   age: number;
-//   university: string;
-//   images: string[];
-//   bio: string;
-//   tags: string[];
-// }
-
-// const mockProfiles: RoommateProfile[] = [
-//   {
-//     id: 4,
-//     name: "Mike",
-//     age: 22,
-//     university: "UCLA",
-//     images: ["/man.jpg"],
-//     bio: "Computer Science major. I enjoy gaming, hiking on weekends, and exploring new coffee shops.",
-//     tags: ["Gamer", "Social", "Night Owl"],
-//   },
-//   {
-//     id: 3,
-//     name: "Jessica",
-//     age: 21,
-//     university: "UCLA",
-//     images: ["/jessica.jpg"],
-//     bio: "Pre-med student, so I study a lot! I like to keep my space tidy and am looking for the same.",
-//     tags: ["Studious", "Clean", "Non-Smoker"],
-//   },
-//   {
-//     id: 2,
-//     name: "David",
-//     age: 19,
-//     university: "LMU",
-//     images: ["/david.jpg"],
-//     bio: "Art student who loves to paint and listen to music. Pretty laid back and easygoing.",
-//     tags: ["Creative", "Music Lover", "Social"],
-//   },
-//   {
-//     id: 1,
-//     name: "Emily",
-//     age: 20,
-//     university: "USC",
-//     images: ["/emily.jpg"],
-//     bio: "Business major, love trying new restaurants and staying active. Hope to find a roommate who is also a friend!",
-//     tags: ["Foodie", "Active", "Clean"],
-//   },
-// ];
-// --- END MOCK DATA ---
 
 export default function ButtonMatchPage({
   params,
@@ -88,15 +37,51 @@ export default function ButtonMatchPage({
 }) {
   const { id } = use(params);
   const { user } = useAuth();
+  const router = useRouter();
+
+  const [applications, setApplications] = useState<ApplicationWithUser[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMatch, setIsMatch] = useState(false);
   const [lastMatchedProfile, setLastMatchedProfile] =
     useState<ApplicationWithUser | null>(null);
-  const router = useRouter();
-
-  const [applications, setApplications] = useState<ApplicationWithUser[]>([]);
+  
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+
+  // --- State and Refs for Swipe Animation ---
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startXRef = useRef<number | null>(null);
+  const swipeThreshold = 120; // How far to swipe to trigger a decision
+
+  // --- Pointer Event Handlers for Swiping ---
+  const handlePointerDown = (e: React.PointerEvent) => {
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    startXRef.current = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0;
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging || startXRef.current === null) return;
+    const clientX = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0;
+    setDragX(clientX - startXRef.current);
+  };
+
+  const handlePointerUp = async () => {
+    if (!isDragging) return;
+    const x = dragX;
+    
+    // Reset dragging state before handling the decision
+    setIsDragging(false);
+    setDragX(0);
+
+    if (x > swipeThreshold) {
+      await handleDecision("like");
+    } else if (x < -swipeThreshold) {
+      await handleDecision("pass");
+    }
+  };
+
 
   useEffect(() => {
     async function fetchData() {
@@ -104,7 +89,6 @@ export default function ButtonMatchPage({
         setLoading(true);
         const applicationData = await fetchApplicationsForGroup(id);
         setApplications(applicationData);
-        console.log(applicationData);
         setError(null);
       } catch (err) {
         console.error("Failed to fetch group:", err);
@@ -114,7 +98,6 @@ export default function ButtonMatchPage({
         setLoading(false);
       }
     }
-
     fetchData();
   }, [id]);
 
@@ -124,40 +107,52 @@ export default function ButtonMatchPage({
 
   const currentProfile = applications[currentIndex];
 
-  const handleAccept = async (applicationId: string, accept: boolean, applicantId: string) => {
+  const handleAccept = async (
+    applicationId: string,
+    accept: boolean,
+    applicantId: string,
+    groupId: string
+  ) => {
+    if (!user) {
+      toast.error("You must be logged in to perform this action.");
+      return;
+    }
+  
     setLoading(true);
     setError(null);
     try {
       if (accept) {
         await updateApplicationStatus(applicationId, "accepted");
-        await createChatRoom(user.uid, applicantId)
+        await acceptApplicantIntoGroup(groupId, applicantId);
+        await createChatRoom(user.uid, applicantId);
+        toast.success("It's a match! Applicant added to the group.");
       } else {
         await updateApplicationStatus(applicationId, "rejected");
+        toast.info("Application has been rejected.");
       }
-      toast("Successfully updated");
     } catch (err) {
-      setError("Failed to update application. Please try again.");
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred";
+      setError(`Failed to process application: ${errorMessage}`);
+      toast.error(`Error: ${errorMessage}`);
       console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDecision = (decision: "like" | "pass") => {
-    if (currentIndex >= applications.length) return; // Already at the end
+  const handleDecision = async (decision: "like" | "pass") => {
+    if (currentIndex >= applications.length) return;
 
     const profile = applications[currentIndex];
 
-    // Simulate a match on 1/3 of "like" clicks for demo purposes
     if (decision === "like") {
-      handleAccept(profile.id, true, profile.applicantId);
+      await handleAccept(profile.id, true, profile.applicantId, id);
       setLastMatchedProfile(profile);
       setIsMatch(true);
     } else {
-        handleAccept(profile.id, false, profile.applicantId)
+      await handleAccept(profile.id, false, profile.applicantId, id);
     }
 
-    // Move to the next profile
     setCurrentIndex((prevIndex) => prevIndex + 1);
   };
 
@@ -165,8 +160,7 @@ export default function ButtonMatchPage({
     <div className="bg-muted/5 text-foreground flex flex-col h-screen overflow-hidden">
       <Navigation />
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center overflow-y-auto px-6 py-4 pb-8">
+      <main className="flex-1 flex flex-col items-center justify-center overflow-y-auto px-6 py-4 pb-8">
         <div className="w-full max-w-sm">
           <Button
             variant="ghost"
@@ -179,53 +173,82 @@ export default function ButtonMatchPage({
           </Button>
           {currentProfile ? (
             <>
-              {/* Profile Card */}
-              <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
-                <div className="relative h-3/5">
-                  <Image
-                    src={
-                      currentProfile.user.profilePictureUrl ||
-                      "/house-1.jpg"
-                    }
-                    alt={currentProfile.user.name}
-                    fill
-                    className="object-cover"
-                  />
+              <div
+                className="relative select-none"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onPointerLeave={() => {
+                  if (isDragging) handlePointerUp();
+                }}
+                style={{
+                  transform: `translateX(${dragX}px) rotate(${dragX / 25}deg)`,
+                  transition: isDragging ? "none" : "transform 200ms ease",
+                }}
+              >
+                <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
+                  <div className="relative h-56 md:h-64 rounded-lg">
+                    <Image
+                      src={
+                        currentProfile.user.profilePictureUrl ||
+                        "/house-1.jpg"
+                      }
+                      alt={currentProfile.user.name}
+                      fill
+                      className="object-cover px-4"
+                    />
+                  </div>
+
+                  <CardContent className="p-3 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h2 className="text-xl font-bold">
+                        {currentProfile.user.name}
+                      </h2>
+                      <p className="text-muted-foreground text-xs">
+                        {currentProfile.user.role === "student" &&
+                          currentProfile.user.university}
+                      </p>
+                      <p className="mt-2 text-foreground/80 text-sm">
+                        {currentProfile.user.role === "student" &&
+                          currentProfile.user.bio}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      <Badge variant="secondary">
+                        {currentProfile.user.role === "student" &&
+                          currentProfile.user.lifestylePreferences.pets}
+                      </Badge>
+                      <Badge variant="secondary">
+                        {currentProfile.user.role === "student" &&
+                          currentProfile.user.lifestylePreferences.quietHours}
+                      </Badge>
+                      <Badge variant="secondary">
+                        {currentProfile.user.role === "student" &&
+                          currentProfile.user.lifestylePreferences.smoking}
+                      </Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-between p-6">
+                  <span
+                    className="text-2xl font-bold text-red-500 border-4 border-red-500 rounded-xl p-2 rotate-[-20deg]"
+                    aria-hidden
+                    style={{ opacity: Math.max(0, Math.min(1, -dragX / 50) - 0.2) }}
+                  >
+                    PASS
+                  </span>
+                  <span
+                    className="text-2xl font-bold text-green-500 border-4 border-green-500 rounded-xl p-2 rotate-[20deg]"
+                    aria-hidden
+                    style={{ opacity: Math.max(0, Math.min(1, dragX / 50) - 0.2) }}
+                  >
+                    LIKE
+                  </span>
                 </div>
+              </div>
 
-                <CardContent className="p-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h2 className="text-xl font-bold">
-                      {currentProfile.user.name}
-                      {/* TODO: add age */}
-                    </h2>
-                    <p className="text-muted-foreground text-xs">
-                      {currentProfile.user.role === "student" &&
-                        currentProfile.user.university}
-                    </p>
-                    <p className="mt-2 text-foreground/80 text-sm">
-                      {currentProfile.user.role === "student" &&
-                        currentProfile.user.bio}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-3">
-                    <Badge variant="secondary">
-                      {currentProfile.user.role === "student" &&
-                        currentProfile.user.lifestylePreferences.pets}
-                    </Badge>
-                    <Badge variant="secondary">
-                      {currentProfile.user.role === "student" &&
-                        currentProfile.user.lifestylePreferences.quietHours}
-                    </Badge>
-                    <Badge variant="secondary">
-                      {currentProfile.user.role === "student" &&
-                        currentProfile.user.lifestylePreferences.smoking}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Action Buttons */}
               <div className="flex items-center justify-center space-x-6 mt-6">
                 <Button
                   onClick={() => handleDecision("pass")}
@@ -249,7 +272,6 @@ export default function ButtonMatchPage({
               </div>
             </>
           ) : (
-            // Empty State
             <div className="text-center text-muted-foreground">
               <h2 className="text-2xl font-semibold">
                 That&apos;s everyone for now!
@@ -266,7 +288,6 @@ export default function ButtonMatchPage({
         </div>
       </main>
 
-      {/* Match Dialog */}
       <Dialog open={isMatch} onOpenChange={setIsMatch}>
         <DialogContent className="sm:max-w-md text-center p-8">
           <DialogHeader className="text-center">
@@ -280,14 +301,14 @@ export default function ButtonMatchPage({
           <div className="flex items-center justify-center space-x-4 my-6">
             <Avatar className="h-24 w-24 border-4 border-white">
               <AvatarImage
-                src={user.profilePictureUrl}
+                src={user.profilePictureUrl || undefined}
                 className="object-cover"
               />
               <AvatarFallback>ME</AvatarFallback>
             </Avatar>
             <Avatar className="h-24 w-24 border-4 border-white">
               <AvatarImage
-                src={lastMatchedProfile?.user.profilePictureUrl}
+                src={lastMatchedProfile?.user.profilePictureUrl || undefined}
                 className="object-cover"
               />
               <AvatarFallback>
@@ -299,7 +320,7 @@ export default function ButtonMatchPage({
             <Button
               size="lg"
               className="w-full"
-              onClick={() => setIsMatch(false)}
+              onClick={() => setIsMatch(false)} // TODO: Navigate to chat
             >
               <MessageSquare className="mr-2 h-5 w-5" /> Send a Message
             </Button>

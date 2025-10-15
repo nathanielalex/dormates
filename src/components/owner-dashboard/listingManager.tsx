@@ -1,12 +1,12 @@
-// src/components/owner-dashboard/ListingsManager.tsx
 import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
-import { ListingForm } from "./listingForm"; // Assuming ListingForm is also updated
+import { ListingForm } from "./listingForm";
 import { Property, PropertyData } from "@/types/property";
 import {
   createProperty,
   deleteProperty,
   getPropertiesByOwner,
+  updateProperty,
 } from "@/firebase/services/property";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
@@ -16,9 +16,7 @@ import ErrorPageComponent from "../Error";
 export function ListingsManager() {
   const auth = useAuth();
   const [showForm, setShowForm] = useState(false);
-  const [editingListing, setEditingListing] = useState<PropertyData | null>(
-    null
-  );
+  const [editingListing, setEditingListing] = useState<Property | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   const [properties, setProperties] = useState<Property[]>([]);
@@ -33,72 +31,115 @@ export function ListingsManager() {
         const userProperties = await getPropertiesByOwner(auth.user.uid);
         setProperties(userProperties);
       } catch (err) {
-        // setError(`Failed to fetch properties: ${err}`);
-        toast(`Failed to fetch properties: ${err}`);
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        toast.error(`Failed to fetch properties: ${errorMessage}`);
+        setError(`Failed to fetch properties: ${errorMessage}`);
       } finally {
         setLoading(false);
       }
     };
 
     fetchProperties();
-  }, [auth.user]); // Run when userId changes
+  }, [auth.user]);
 
   const handleSubmit = async (
     data: Omit<PropertyData, "id" | "createdAt" | "ownerId">
   ) => {
-    if (editingListing) {
-      // onUpdateListing(editingListing.id, data);
-      setEditingListing(null);
-    } else {
-      if (!auth.user) {
-        toast("User not authenticated");
-        setError("User not authenticated");
-        return;
-      }
-      const propertyData: Omit<PropertyData, "createdAt"> = {
-        ...data,
-        ownerId: auth.user.uid,
-      } as PropertyData;
-      try {
-        setLoading(true);
-        const newProperty = await createProperty(propertyData);
-        // Append the newly created property to the local state
-        setProperties((prev) => [...prev, newProperty]);
-        toast("Property successfully created")
-      } catch (err) {
-        toast(`Failed to create property: ${err}`);
-        setError(`Failed to create property: ${err}`);
-      } finally {
-        setLoading(false);
-      }
+    if (!auth.user) {
+      toast.error("You must be logged in to manage listings.");
+      return;
     }
-    setShowForm(false);
-  };
 
-  const handleDelete = async (propertyId: string) => {
+    setLoading(true);
     try {
-      setLoading(true);
-      await deleteProperty(propertyId);
-      setProperties((prev) =>
-        prev.filter((property) => property.id !== propertyId)
-      );
-      setDeleteConfirm(null);
+      if (editingListing) {
+        // --- UPDATE LOGIC ---
+        await updateProperty(editingListing.id, data);
+
+        // 2. Manually create the updated object for our local state
+        const updatedPropertyInState: Property = {
+          ...editingListing, // The old data (like id, createdAt)
+          ...data, // The new data from the form
+        };
+
+        // 3. Update the state with the object we just created
+        setProperties((prev) =>
+          prev.map((p) =>
+            p.id === editingListing.id ? updatedPropertyInState : p
+          )
+        );
+
+        toast.success("Property successfully updated!");
+      } else {
+        // --- CREATE LOGIC ---
+        const propertyData: Omit<PropertyData, "createdAt"> = {
+          ...data,
+          ownerId: auth.user.uid,
+        };
+        const newProperty = await createProperty(propertyData);
+        setProperties((prev) => [...prev, newProperty]);
+        toast.success("Property successfully created!");
+      }
+      setShowForm(false);
+      setEditingListing(null);
     } catch (err) {
-      toast(`Failed to delete property: ${err}`);
-      setError(`Failed to delete property: ${err}`);
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      toast.error(`Operation failed: ${errorMessage}`);
+      setError(`Operation failed: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
   };
 
-  // const handleToggleAvailability = (id: string, currentStatus: boolean) => {
-  //   onUpdateListing(id, { isAvailable: !currentStatus });
-  // };
+  const handleDelete = async (propertyId: string) => {
+    setLoading(true);
+    try {
+      await deleteProperty(propertyId);
+      setProperties((prev) =>
+        prev.filter((property) => property.id !== propertyId)
+      );
+      toast.success("Property deleted.");
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      toast.error(`Failed to delete property: ${errorMessage}`);
+      setError(`Failed to delete property: ${errorMessage}`);
+    } finally {
+      setDeleteConfirm(null);
+      setLoading(false);
+    }
+  };
 
-  if (loading) {
+  const handleToggleAvailability = async (
+    id: string,
+    currentStatus: boolean
+  ) => {
+    const newStatus = !currentStatus;
+    // Optimistic UI update for instant feedback
+    setProperties((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, isAvailable: newStatus } : p))
+    );
+
+    try {
+      await updateProperty(id, { isAvailable: newStatus });
+      toast.success(
+        `Property marked as ${newStatus ? "available" : "unavailable"}.`
+      );
+    } catch (err) {
+      // Revert UI on failure
+      setProperties((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, isAvailable: currentStatus } : p
+        )
+      );
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      toast.error(`Failed to update availability: ${errorMessage}`);
+    }
+  };
+
+  if (loading && !properties.length) {
     return <div>Loading...</div>;
   }
-  if (error) return <ErrorPageComponent message={error}/>
+  if (error) return <ErrorPageComponent message={error} />;
 
   return (
     <div className="space-y-6">
@@ -123,9 +164,8 @@ export function ListingsManager() {
         </button>
       </div>
 
-      {showForm || editingListing ? (
+      {showForm ? (
         <ListingForm
-          // Pass initialData instead of 'listing' for clarity
           initialData={editingListing || undefined}
           onSubmit={handleSubmit}
           onCancel={() => {
@@ -151,9 +191,9 @@ export function ListingsManager() {
                     </p>
                   </div>
                   <button
-                    // onClick={() =>
-                    //   handleToggleAvailability(listing.id, listing.isAvailable)
-                    // }
+                    onClick={() =>
+                      handleToggleAvailability(listing.id, listing.isAvailable)
+                    }
                     className="p-1 rounded hover:bg-accent transition-colors ml-2"
                     title={
                       listing.isAvailable
@@ -188,10 +228,6 @@ export function ListingsManager() {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Type:</span>
-                    <span>{listing.propertyType}</span>
-                  </div>
-                  <div className="flex justify-between">
                     <span className="text-muted-foreground">Move-in:</span>
                     <span>{formatDate(listing.leaseTerms.moveInDate)}</span>
                   </div>
@@ -208,26 +244,6 @@ export function ListingsManager() {
                     </span>
                   </div>
                 </div>
-
-                {listing.amenities.length > 0 && (
-                  <div className="mt-4">
-                    <div className="flex flex-wrap gap-1">
-                      {listing.amenities.slice(0, 3).map((amenity, index) => (
-                        <span
-                          key={index}
-                          className="bg-accent text-accent-foreground px-2 py-1 rounded text-xs"
-                        >
-                          {amenity}
-                        </span>
-                      ))}
-                      {listing.amenities.length > 3 && (
-                        <span className="bg-accent text-accent-foreground px-2 py-1 rounded text-xs">
-                          +{listing.amenities.length - 3} more
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="flex border-t bg-muted/10">
@@ -271,7 +287,7 @@ export function ListingsManager() {
               </button>
               <button
                 onClick={() => {
-                  handleDelete(deleteConfirm);
+                  if (deleteConfirm) handleDelete(deleteConfirm);
                 }}
                 className="px-4 py-2 text-sm bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
               >
