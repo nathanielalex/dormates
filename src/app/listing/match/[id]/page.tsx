@@ -29,6 +29,7 @@ import { cosineSimilarity } from "@/lib/cosine_sim"
 import type { StudentData } from "@/types/user"
 import Image from "next/image"
 import ErrorPageComponent from "@/components/Error"
+import Link from "next/link"
 
 type GroupWithSimilarity = GroupWithMembersAndProperty & {
   similarityScore?: number
@@ -364,9 +365,11 @@ export default function ListingMatchPage({
               <div className="text-center text-muted-foreground">
                 <h2 className="text-2xl font-semibold">No more listings!</h2>
                 <p>You&apos;ve seen all available listings in this area.</p>
-                <Button className="mt-4" onClick={() => setCurrentIndex(0)}>
-                  Start Over
-                </Button>
+                <Link href="/user/dashboard">
+                  <Button className="mt-4">
+                    Dashboard
+                  </Button>
+                </Link>
               </div>
             )}
           </div>

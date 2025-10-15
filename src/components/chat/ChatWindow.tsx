@@ -103,8 +103,9 @@ export default function ChatWindow({
     try {
       if(isFirstChat) {
         await initializeMessagesSubcollection(chat.currentUser.id, chat.otherUser.id, newMessage)
+      } else {
+        await sendMessage(activeChatId, user.uid, newMessage);
       }
-      await sendMessage(activeChatId, user.uid, newMessage);
       setIsFirstChat(false);
       setNewMessage(""); // Clear input field
     } catch (err) {
