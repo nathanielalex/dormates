@@ -29,6 +29,7 @@ import { createChatRoom } from "@/firebase/services/chat";
 import { acceptApplicantIntoGroup } from "@/firebase/services/group";
 import Image from "next/image";
 import ErrorPageComponent from "@/components/Error";
+import Link from "next/link";
 
 export default function ButtonMatchPage({
   params,
@@ -282,9 +283,11 @@ export default function ButtonMatchPage({
                 You&apos;ve seen all the potential roommates in your area. Check
                 back soon for new profiles.
               </p>
-              <Button className="mt-4" onClick={() => setCurrentIndex(0)}>
-                Start Over
-              </Button>
+              <Link href="/user/dashboard">
+                <Button className="mt-4">
+                  Dashboard
+                </Button>
+              </Link>
             </div>
           )}
         </div>
@@ -319,13 +322,15 @@ export default function ButtonMatchPage({
             </Avatar>
           </div>
           <div className="flex flex-col space-y-2">
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={() => setIsMatch(false)} // TODO: Navigate to chat
-            >
-              <MessageSquare className="mr-2 h-5 w-5" /> Send a Message
-            </Button>
+            <Link href="/chat">
+              <Button
+                size="lg"
+                className="w-full"
+                // onClick={() => setIsMatch(false)} // TODO: Navigate to chat
+              >
+                <MessageSquare className="mr-2 h-5 w-5" /> Send a Message
+              </Button>
+            </Link>
             <Button size="lg" variant="ghost" onClick={() => setIsMatch(false)}>
               Continue Matching
             </Button>
