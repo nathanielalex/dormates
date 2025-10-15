@@ -154,10 +154,15 @@ const UserDashboardPage: NextPage = () => {
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <CardTitle className="text-lg">Explore Housing</CardTitle>
-                    <CardDescription className="text-xs">Browse available properties on the map</CardDescription>
+                    <CardDescription className="text-xs">
+                      Browse available properties on the map
+                    </CardDescription>
                   </div>
                   <Link href="/housing/search" className="w-1/2">
-                    <Button size="lg" className="w-full text-base font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-r from-primary to-primary/80">
+                    <Button
+                      size="lg"
+                      className="w-full text-base font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-r from-primary to-primary/80"
+                    >
                       <SearchIcon className="h-5 w-5 mr-2" />
                       Start Your Advanced Search
                     </Button>
@@ -197,11 +202,16 @@ const UserDashboardPage: NextPage = () => {
                               className="rounded-md object-cover shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-sm truncate">{listing.title}</p>
+                              <p className="font-semibold text-sm truncate">
+                                {listing.title}
+                              </p>
                               <div className="flex items-center gap-2 mt-0.5">
                                 <p className="text-xs text-muted-foreground font-medium">
                                   {listing.price
-                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(/ly$/, "")}`
+                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(
+                                        /ly$/,
+                                        ""
+                                      )}`
                                     : "Price upon request"}
                                 </p>
                                 {listing.city && (
@@ -290,33 +300,49 @@ const UserDashboardPage: NextPage = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-lg">My Groups</CardTitle>
-                    <CardDescription className="text-xs">The groups you&apos;ve made</CardDescription>
+                    <CardDescription className="text-xs">
+                      The groups you&apos;ve made
+                    </CardDescription>
                   </div>
                   <Link href="/user/tenant">
-                    <Button variant="outline" size="sm">View All</Button>
+                    <Button variant="outline" size="sm">
+                      View All
+                    </Button>
                   </Link>
                 </div>
               </CardHeader>
               <CardContent>
                 {groupsLoading ? (
-                  <p className="text-sm text-muted-foreground">Loading groups...</p>
+                  <p className="text-sm text-muted-foreground">
+                    Loading groups...
+                  </p>
                 ) : groups.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No groups yet. Create one to get started!</p>
+                  <p className="text-sm text-muted-foreground">
+                    No groups yet. Create one to get started!
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {groups.map((group) => (
-                      <div key={group.id} className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative">
+                      <div
+                        key={group.id}
+                        className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative"
+                      >
                         <Image
-                          src={group.property.photos?.[0] || "/placeholder-1.jpg"}
+                          src={
+                            group.property.photos?.[0] || "/placeholder-1.jpg"
+                          }
                           alt={group.property.title || "Property"}
                           width={100}
                           height={100}
                           className="rounded-md object-cover shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm line-clamp-2">{group.property.title}</p>
+                          <p className="font-semibold text-sm line-clamp-2">
+                            {group.property.title}
+                          </p>
                           <p className="text-xs text-muted-foreground line-clamp-1">
-                            {group.property.address?.street}, {group.property.address?.city}
+                            {group.property.address?.street},{" "}
+                            {group.property.address?.city}
                           </p>
                           <div className="mt-2">
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
