@@ -57,13 +57,15 @@ export default function ButtonMatchPage({
   // --- Pointer Event Handlers for Swiping ---
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    startXRef.current = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0;
+    // FIX: Removed 'any' cast. e.clientX is sufficient for pointer events.
+    startXRef.current = e.clientX;
     setIsDragging(true);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || startXRef.current === null) return;
-    const clientX = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0;
+    // FIX: Removed 'any' cast. e.clientX is sufficient.
+    const clientX = e.clientX;
     setDragX(clientX - startXRef.current);
   };
 

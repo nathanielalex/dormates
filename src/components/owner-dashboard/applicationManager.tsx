@@ -7,12 +7,6 @@ import { fetchApplicationsForOwner } from '@/firebase/services/application';
 import { getPropertiesByOwner } from '@/firebase/services/property';
 import { getUserById } from '@/firebase/services/users';
 import { fetchGroupAndMembersById } from '@/firebase/services/group';
-import {
-  StudentData,
-  OwnerData,
-  UserAccount
-} from '@/types/user';
-import { GroupWithMembers } from '@/types/group';
 import { ApplicationRental } from '@/types';
 
 // This interface combines Firestore 'Application' data with user/group details

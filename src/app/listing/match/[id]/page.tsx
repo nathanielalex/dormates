@@ -57,14 +57,16 @@ export default function ListingMatchPage({
   const swipeThreshold = 120
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-    startXRef.current = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId)
+    // FIX: Removed 'any' cast. e.clientX is sufficient for pointer events.
+    startXRef.current = e.clientX
     setIsDragging(true)
   }
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || startXRef.current === null) return
-    const clientX = e.clientX ?? (e as any).touches?.[0]?.clientX ?? 0
+    // FIX: Removed 'any' cast. e.clientX is sufficient.
+    const clientX = e.clientX
     setDragX(clientX - startXRef.current)
   }
 
@@ -339,7 +341,6 @@ export default function ListingMatchPage({
                   </div>
                 </div>
 
-                {/* Like/Pass Buttons Added Below */}
                 <div className="flex items-center justify-center space-x-6 mt-6">
                   <Button
                     onClick={() => handleDecision("pass")}
@@ -372,7 +373,6 @@ export default function ListingMatchPage({
         </main>
       </div>
 
-      {/* Saved Listing Dialog */}
       <Dialog open={isSaved} onOpenChange={setIsSaved}>
         <DialogContent className="sm:max-w-md text-center p-8">
           <DialogHeader className="text-center">
@@ -396,7 +396,6 @@ export default function ListingMatchPage({
         </DialogContent>
       </Dialog>
 
-      {/* Profile Dialog */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="sm:max-w-md p-0">
           {selectedProfile && (

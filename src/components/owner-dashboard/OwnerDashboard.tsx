@@ -16,8 +16,8 @@ export function OwnerDashboard() {
   const [activeTab, setActiveTab] = useState<"listings" | "applications">(
     "listings"
   );
-  const [listings] = useState<RentalListing[]>([]);
-  const [applications, setApplications] = useState<ApplicationRental[]>([]);
+  // const [listings] = useState<RentalListing[]>([]);
+  const [, setApplications] = useState<ApplicationRental[]>([]);
   const [stats, setStats] = useState<OwnerDashboardStats>({
     totalListings: 0,
     activeListings: 0,
