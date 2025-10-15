@@ -1,7 +1,7 @@
 // src/components/owner-dashboard/DashboardHeader.tsx
-import { Bell, User } from 'lucide-react';
-import Link from 'next/link';
-import { Button } from '../ui/button';
+import { Bell, User } from "lucide-react";
+import Link from "next/link";
+import { Button } from "../ui/button";
 
 export function DashboardHeader() {
   return (
@@ -9,17 +9,12 @@ export function DashboardHeader() {
       <div className="container mx-auto px-4 lg:px-6">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">
-                H
-              </span>
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold">Housing Owner Portal</h1>
-              <p className="text-sm text-muted-foreground">
-                Manage your rental properties
-              </p>
-            </div>
+            <Link
+              href="/"
+              className="text-xl font-bold italic text-primary hover:opacity-80 transition-opacity"
+            >
+              Dormates.
+            </Link>
           </div>
 
           <div className="flex items-center gap-3">

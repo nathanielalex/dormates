@@ -7,9 +7,11 @@ import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import React from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/navigation";
 
 export default function HomePage() {
   const auth = useAuth();
+  const router = useRouter();
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     const targetId = e.currentTarget.href.split("#")[1];
@@ -22,6 +24,16 @@ export default function HomePage() {
       });
     }
   };
+
+  const handleDashboardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+
+    if (auth.user?.role == "student") {
+      router.push("/user/dashboard") 
+    } else if (auth.user?.role == "owner") {
+      router.push("/owner/dashboard")
+    }
+  }
 
   return (
     <div className="bg-background text-foreground min-h-screen">
@@ -55,6 +67,15 @@ export default function HomePage() {
             >
               Testimonials
             </Link>
+            {auth.user ? (
+              <Link
+                href=""
+                className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                onClick={handleDashboardClick}
+              >
+                Dashboard
+              </Link>
+            ) : ("")}
           </nav>
           <div className="flex items-center gap-2">
             {auth.user ? (
