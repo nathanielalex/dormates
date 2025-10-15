@@ -1,4 +1,3 @@
-// app/dashboard/page.tsx
 "use client";
 
 import { NextPage } from "next";
@@ -8,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // Context & Hooks
-import { useAuth } from "@/context/AuthContext"; // Assuming AppUser is exported from AuthContext
+import { useAuth } from "@/context/AuthContext";
 
 // Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
@@ -23,86 +22,62 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SearchIcon } from "lucide-react";
 import Navigation from "@/components/ui/nav";
 import MapView from "@/components/MapView";
-import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
-import { fetchGroupsByUserId } from "@/firebase/services/group";
 import type { GroupWithMembersAndProperty } from "@/types/group";
+import type { ChatWithUsers } from "@/types/chat"; // Import ChatWithUsers type
 
-// interface Member {
-//   id: number;
-//   name: string;
-//   avatarUrl: string;
-// }
-
-// --- MOCK DATA (for other sections) ---
-const recentMatches = [
-  { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
-  { id: 2, name: "David", avatarUrl: "/david.jpg" },
-  { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
-];
-
-// interface NavigationProps {
-//   showSearch?: boolean;
-//   searchPlaceholder?: string;
-//   onSearchChange?: (value: string) => void;
-// }
-
-const recentMessages = [
-  {
-    id: 101,
-    name: "Emily",
-    text: "For sure! Are you free sometime this week?",
-    avatarUrl: "/emily.jpg",
-  },
-];
-
-// --- END MOCK DATA ---
+// Firebase Services
+import { getAllProperties } from "@/firebase/services/property";
+import { fetchGroupsByUserId } from "@/firebase/services/group";
+import { fetchOldUserChats, fetchNewUserChats } from "@/firebase/services/chat"; // Import chat functions
 
 const UserDashboardPage: NextPage = () => {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [listings, setListings] = useState<Property[]>([]);
-  const [listingsLoading, setListingsLoading] = useState(true);
-  const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
-  const [groupsLoading, setGroupsLoading] = useState(true);
 
+  // State for different data sections
+  const [listings, setListings] = useState<Property[]>([]);
+  const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
+  const [chats, setChats] = useState<ChatWithUsers[]>([]); // For recent messages
+  const [newMatches, setNewMatches] = useState<ChatWithUsers[]>([]); // For new matches
+
+  // Loading states
+  const [listingsLoading, setListingsLoading] = useState(true);
+  const [groupsLoading, setGroupsLoading] = useState(true);
+  const [chatLoading, setChatLoading] = useState(true);
+
+  // Effect for authentication and redirection
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        router.push("/login"); // Redirect unauthenticated users
+        router.push("/login");
       } else if (user.role === "owner") {
-        router.push("/dashboard/owner"); // Redirect owners to their specific dashboard
+        router.push("/dashboard/owner");
       }
-      // Students will continue to render this page
     }
   }, [user, loading, router]);
 
+  // Effect for fetching property listings
   useEffect(() => {
     const fetchListings = async () => {
       try {
         const allProperties = await getAllProperties();
         const available = allProperties.filter((property) => property.isAvailable);
-
         const sorted = available.sort((a, b) => {
           const getTime = (value: Property["createdAt"]) => {
             if (!value) return 0;
-            if (value instanceof Date) {
-              return value.getTime();
-            }
+            if (value instanceof Date) return value.getTime();
             if (typeof value === "object" && "toDate" in value) {
               try {
                 return (value as { toDate: () => Date }).toDate().getTime();
               } catch (error) {
-                console.error("Failed to convert timestamp", error);
                 return 0;
               }
             }
             return 0;
           };
-
           return getTime(b.createdAt) - getTime(a.createdAt);
         });
-
         setListings(sorted.slice(0, 3));
       } catch (error) {
         console.error("Error fetching listings: ", error);
@@ -110,33 +85,42 @@ const UserDashboardPage: NextPage = () => {
         setListingsLoading(false);
       }
     };
-
     fetchListings();
   }, []);
 
+  // Effect for fetching user-specific data (groups, chats, matches)
   useEffect(() => {
-    const fetchGroups = async () => {
-      if (!user?.uid) {
-        setGroupsLoading(false);
-        return;
-      }
+    if (!user?.uid) {
+      setGroupsLoading(false);
+      setChatLoading(false);
+      return;
+    }
 
+    const fetchUserData = async () => {
       try {
-        const userGroups = await fetchGroupsByUserId(user.uid);
+        setGroupsLoading(true);
+        setChatLoading(true);
+        // Fetch groups, chats with messages, and new matches concurrently
+        const [userGroups, userChats, userNewMatches] = await Promise.all([
+          fetchGroupsByUserId(user.uid),
+          fetchOldUserChats(user.uid),
+          fetchNewUserChats(user.uid),
+        ]);
         setGroups(userGroups);
+        setChats(userChats);
+        setNewMatches(userNewMatches);
       } catch (error) {
-        console.error("Error fetching groups: ", error);
+        console.error("Error fetching user data: ", error);
       } finally {
         setGroupsLoading(false);
+        setChatLoading(false);
       }
     };
 
-    if (user?.uid) {
-      fetchGroups();
-    }
+    fetchUserData();
   }, [user]);
 
-  // Show a loading screen while user data is being fetched or if the user is an owner being redirected
+
   if (loading || !user || user.role === "owner") {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -145,8 +129,7 @@ const UserDashboardPage: NextPage = () => {
     );
   }
 
-  // Ensure user.name and user.profilePictureUrl are available for display
-  const userName = user.name || user.email?.split("@")[0] || "User"; // Fallback name
+  const userName = user.name || user.email?.split("@")[0] || "User";
   const listingCards = listings.map((listing) => ({
     id: listing.id,
     title: listing.title,
@@ -158,9 +141,7 @@ const UserDashboardPage: NextPage = () => {
 
   return (
     <div className="bg-muted/5 min-h-screen">
-      {/* Navigation component should also use `useAuth` to display the user's avatar */}
       <Navigation />
-
       <main className="container mx-auto p-4 md:p-6 lg:p-8">
         <div className="mb-4">
           <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
@@ -169,7 +150,7 @@ const UserDashboardPage: NextPage = () => {
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-3">
             <Card>
-              <CardHeader className="">
+              <CardHeader>
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <CardTitle className="text-lg">Explore Housing</CardTitle>
@@ -183,15 +164,11 @@ const UserDashboardPage: NextPage = () => {
                   </Link>
                 </div>
               </CardHeader>
-              <CardContent className="">
+              <CardContent>
                 {listingsLoading ? (
-                  <p className="text-sm text-muted-foreground">
-                    Loading listings...
-                  </p>
+                  <p className="text-sm text-muted-foreground">Loading listings...</p>
                 ) : listingCards.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No listings available yet. Check back soon!
-                  </p>
+                  <p className="text-sm text-muted-foreground">No listings available yet. Check back soon!</p>
                 ) : (
                   <div className="space-y-3">
                     <div className="h-[280px] rounded-lg overflow-hidden border">
@@ -210,7 +187,7 @@ const UserDashboardPage: NextPage = () => {
                     </div>
                     <div className="space-y-2 max-h-[340px] overflow-y-auto pr-2">
                       {listingCards.map((listing) => (
-                        <Link key={listing.id} href="/housing/search">
+                        <Link key={listing.id} href={`/housing/${listing.id}`}>
                           <div className="flex items-center gap-3 p-2 rounded-lg border-2 hover:border-primary transition-colors cursor-pointer bg-card hover:shadow-md">
                             <Image
                               src={listing.imageUrl}
@@ -230,9 +207,7 @@ const UserDashboardPage: NextPage = () => {
                                 {listing.city && (
                                   <>
                                     <span className="text-muted-foreground">•</span>
-                                    <p className="text-xs text-muted-foreground">
-                                      {listing.city}
-                                    </p>
+                                    <p className="text-xs text-muted-foreground">{listing.city}</p>
                                   </>
                                 )}
                               </div>
@@ -247,15 +222,13 @@ const UserDashboardPage: NextPage = () => {
             </Card>
           </div>
 
-          {/* Right Column (Student Specific) */}
           <div className="lg:col-span-1 space-y-3">
-
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-base">Recent Messages</CardTitle>
                   <CardDescription className="text-xs">
-                    {recentMessages.length} unread
+                    {chats.length > 0 ? `${chats.length} conversations` : "No recent messages"}
                   </CardDescription>
                 </div>
                 <Button variant="outline" size="sm" asChild>
@@ -263,28 +236,25 @@ const UserDashboardPage: NextPage = () => {
                 </Button>
               </CardHeader>
               <CardContent className="pt-3">
-                <div className="space-y-2">
-                  {recentMessages.map((msg) => (
-                    <div key={msg.id} className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage
-                          src={msg.avatarUrl}
-                          className="object-cover"
-                        />
-                        <AvatarFallback>{msg.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm">{msg.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {msg.text}
-                        </p>
+                {chatLoading ? <p className="text-xs text-muted-foreground">Loading messages...</p> : (
+                  <div className="space-y-2">
+                    {chats.length > 0 ? chats.slice(0, 1).map((chat) => (
+                      <div key={chat.id} className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={chat.otherUser.profilePictureUrl} className="object-cover" />
+                          <AvatarFallback>{chat.otherUser.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm">{chat.otherUser.name}</p>
+                          <p className="text-xs text-muted-foreground truncate">{chat.lastMessage?.text}</p>
+                        </div>
+                        <Button variant="secondary" size="sm" className="border shrink-0" asChild>
+                           <Link href={`/chat/`}>Reply</Link>
+                        </Button>
                       </div>
-                      <Button variant="secondary" size="sm" className="border shrink-0">
-                        Reply
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+                    )) : <p className="text-xs text-muted-foreground">No messages yet.</p>}
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -292,35 +262,31 @@ const UserDashboardPage: NextPage = () => {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-base">New Matches</CardTitle>
-                  <CardDescription className="text-xs">
-                    Start a conversation
-                  </CardDescription>
+                  <CardDescription className="text-xs">Start a conversation</CardDescription>
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <Link href="/chat">View All</Link>
                 </Button>
               </CardHeader>
               <CardContent className="flex gap-3 overflow-x-auto pb-2">
-                {recentMatches.map((match) => (
-                  <div
-                    key={match.id}
-                    className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
-                  >
-                    <Avatar className="h-12 w-12">
-                      <AvatarImage
-                        src={match.avatarUrl}
-                        className="object-cover"
-                      />
-                      <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <p className="text-xs font-medium">{match.name}</p>
-                  </div>
-                ))}
+                {chatLoading ? <p className="text-xs text-muted-foreground">Loading matches...</p> : (
+                  newMatches.length > 0 ? newMatches.map((match) => (
+                    <Link href={`/chat/${match.id}`} key={match.id}>
+                      <div className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer">
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage src={match.otherUser.profilePictureUrl} className="object-cover" />
+                          <AvatarFallback>{match.otherUser.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <p className="text-xs font-medium">{match.otherUser.name}</p>
+                      </div>
+                    </Link>
+                  )) : <p className="text-xs text-muted-foreground">No new matches.</p>
+                )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="">
+              <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-lg">My Groups</CardTitle>
@@ -331,7 +297,7 @@ const UserDashboardPage: NextPage = () => {
                   </Link>
                 </div>
               </CardHeader>
-              <CardContent className="">
+              <CardContent>
                 {groupsLoading ? (
                   <p className="text-sm text-muted-foreground">Loading groups...</p>
                 ) : groups.length === 0 ? (

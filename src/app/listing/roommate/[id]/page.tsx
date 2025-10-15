@@ -26,7 +26,8 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { createChatRoom } from "@/firebase/services/chat";
-import { acceptApplicantIntoGroup } from "@/firebase/services/group";
+// Import both 'accept' and 'fetchGroupMembers'
+import { acceptApplicantIntoGroup, fetchGroupMembers } from "@/firebase/services/group";
 import Image from "next/image";
 import ErrorPageComponent from "@/components/Error";
 
@@ -35,7 +36,7 @@ export default function ButtonMatchPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = use(params);
+  const { id } = use(params); // 'id' here is the groupId
   const { user } = useAuth();
   const router = useRouter();
 
@@ -52,19 +53,17 @@ export default function ButtonMatchPage({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef<number | null>(null);
-  const swipeThreshold = 120; // How far to swipe to trigger a decision
+  const swipeThreshold = 120;
 
   // --- Pointer Event Handlers for Swiping ---
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    // FIX: Removed 'any' cast. e.clientX is sufficient for pointer events.
     startXRef.current = e.clientX;
     setIsDragging(true);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || startXRef.current === null) return;
-    // FIX: Removed 'any' cast. e.clientX is sufficient.
     const clientX = e.clientX;
     setDragX(clientX - startXRef.current);
   };
@@ -73,7 +72,6 @@ export default function ButtonMatchPage({
     if (!isDragging) return;
     const x = dragX;
     
-    // Reset dragging state before handling the decision
     setIsDragging(false);
     setDragX(0);
 
@@ -89,11 +87,25 @@ export default function ButtonMatchPage({
     async function fetchData() {
       try {
         setLoading(true);
-        const applicationData = await fetchApplicationsForGroup(id);
-        setApplications(applicationData);
+
+        // Fetch applications and current members at the same time
+        const [applicationData, existingMembers] = await Promise.all([
+          fetchApplicationsForGroup(id),
+          fetchGroupMembers(id)
+        ]);
+        
+        // Create a Set of existing member IDs for quick lookup
+        const existingMemberIds = new Set(existingMembers.map(member => member.userId));
+
+        // Filter out applications from users who are already members
+        const filteredApplications = applicationData.filter(
+          app => !existingMemberIds.has(app.applicantId)
+        );
+
+        setApplications(filteredApplications);
         setError(null);
       } catch (err) {
-        console.error("Failed to fetch group:", err);
+        console.error("Failed to fetch group data:", err);
         setError("Failed to load group data.");
         setApplications([]);
       } finally {
@@ -276,15 +288,12 @@ export default function ButtonMatchPage({
           ) : (
             <div className="text-center text-muted-foreground">
               <h2 className="text-2xl font-semibold">
-                That&apos;s everyone for now!
+                No new applicants!
               </h2>
               <p>
-                You&apos;ve seen all the potential roommates in your area. Check
-                back soon for new profiles.
+                You've seen all the interested users for now. Check
+                back soon for new applicants.
               </p>
-              <Button className="mt-4" onClick={() => setCurrentIndex(0)}>
-                Start Over
-              </Button>
             </div>
           )}
         </div>
