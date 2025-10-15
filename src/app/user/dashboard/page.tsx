@@ -27,6 +27,9 @@ import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 import { fetchGroupsByUserId } from "@/firebase/services/group";
 import type { GroupWithMembersAndProperty } from "@/types/group";
+import { Loading } from "@/components/Loading";
+import { ChatWithUsers } from "@/types/chat";
+import { fetchNewUserChats, fetchOldUserChats } from "@/firebase/services/chat";
 
 // interface Member {
 //   id: number;
@@ -35,11 +38,11 @@ import type { GroupWithMembersAndProperty } from "@/types/group";
 // }
 
 // --- MOCK DATA (for other sections) ---
-const recentMatches = [
-  { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
-  { id: 2, name: "David", avatarUrl: "/david.jpg" },
-  { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
-];
+// const recentMatches = [
+//   { id: 1, name: "Emily", avatarUrl: "/emily.jpg" },
+//   { id: 2, name: "David", avatarUrl: "/david.jpg" },
+//   { id: 3, name: "Sophia", avatarUrl: "/sophia.jpg" },
+// ];
 
 // interface NavigationProps {
 //   showSearch?: boolean;
@@ -47,14 +50,14 @@ const recentMatches = [
 //   onSearchChange?: (value: string) => void;
 // }
 
-const recentMessages = [
-  {
-    id: 101,
-    name: "Emily",
-    text: "For sure! Are you free sometime this week?",
-    avatarUrl: "/emily.jpg",
-  },
-];
+// const recentMessages = [
+//   {
+//     id: 101,
+//     name: "Emily",
+//     text: "For sure! Are you free sometime this week?",
+//     avatarUrl: "/emily.jpg",
+//   },
+// ];
 
 // --- END MOCK DATA ---
 
@@ -65,6 +68,36 @@ const UserDashboardPage: NextPage = () => {
   const [listingsLoading, setListingsLoading] = useState(true);
   const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
   const [groupsLoading, setGroupsLoading] = useState(true);
+  const [chats, setChats] = useState<ChatWithUsers[]>([]);
+  const [newMatches, setNewMatches] = useState<ChatWithUsers[]>([]);
+  const [, setError] = useState<string | null>(null);
+  
+  useEffect(() => {
+    if (!user) {
+      console.log("please sign in first");
+      return;
+    }
+
+    const loadChats = async () => {
+      try {
+        const [userChats, newChats] = await Promise.all([
+          fetchOldUserChats(user.uid),
+          fetchNewUserChats(user.uid),
+        ]);
+
+        setChats(userChats);
+        setNewMatches(newChats);
+      } catch (err) {
+        const errorMessage = `Failed to fetch user chats: ${err}`;
+        console.error(errorMessage);
+        setError("An error occurred while fetching chats.");
+      } finally {
+        // setIsLoading(false);
+      }
+    };
+
+    loadChats();
+  }, [user]);
 
   useEffect(() => {
     if (!loading) {
@@ -138,11 +171,7 @@ const UserDashboardPage: NextPage = () => {
 
   // Show a loading screen while user data is being fetched or if the user is an owner being redirected
   if (loading || !user || user.role === "owner") {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <Loading message="Loading..." />
   }
 
   // Ensure user.name and user.profilePictureUrl are available for display
@@ -173,10 +202,15 @@ const UserDashboardPage: NextPage = () => {
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <CardTitle className="text-lg">Explore Housing</CardTitle>
-                    <CardDescription className="text-xs">Browse available properties on the map</CardDescription>
+                    <CardDescription className="text-xs">
+                      Browse available properties on the map
+                    </CardDescription>
                   </div>
                   <Link href="/housing/search" className="w-1/2">
-                    <Button size="lg" className="w-full text-base font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-r from-primary to-primary/80">
+                    <Button
+                      size="lg"
+                      className="w-full text-base font-semibold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-gradient-to-r from-primary to-primary/80"
+                    >
                       <SearchIcon className="h-5 w-5 mr-2" />
                       Start Your Advanced Search
                     </Button>
@@ -220,16 +254,23 @@ const UserDashboardPage: NextPage = () => {
                               className="rounded-md object-cover shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-sm truncate">{listing.title}</p>
+                              <p className="font-semibold text-sm truncate">
+                                {listing.title}
+                              </p>
                               <div className="flex items-center gap-2 mt-0.5">
                                 <p className="text-xs text-muted-foreground font-medium">
                                   {listing.price
-                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(/ly$/, "")}`
+                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(
+                                        /ly$/,
+                                        ""
+                                      )}`
                                     : "Price upon request"}
                                 </p>
                                 {listing.city && (
                                   <>
-                                    <span className="text-muted-foreground">•</span>
+                                    <span className="text-muted-foreground">
+                                      •
+                                    </span>
                                     <p className="text-xs text-muted-foreground">
                                       {listing.city}
                                     </p>
@@ -249,14 +290,13 @@ const UserDashboardPage: NextPage = () => {
 
           {/* Right Column (Student Specific) */}
           <div className="lg:col-span-1 space-y-3">
-
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-base">Recent Messages</CardTitle>
-                  <CardDescription className="text-xs">
+                  {/* <CardDescription className="text-xs">
                     {recentMessages.length} unread
-                  </CardDescription>
+                  </CardDescription> */}
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <Link href="/chat">View All</Link>
@@ -264,26 +304,40 @@ const UserDashboardPage: NextPage = () => {
               </CardHeader>
               <CardContent className="pt-3">
                 <div className="space-y-2">
-                  {recentMessages.map((msg) => (
-                    <div key={msg.id} className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage
-                          src={msg.avatarUrl}
-                          className="object-cover"
-                        />
-                        <AvatarFallback>{msg.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm">{msg.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {msg.text}
-                        </p>
+                  {chats.length > 0 ? (
+                    chats.map((msg) => (
+                      <div key={msg.id} className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage
+                            src={msg.otherUser.profilePictureUrl}
+                            className="object-cover"
+                          />
+                          <AvatarFallback>
+                            {msg.otherUser.name.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm">
+                            {msg.otherUser.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {msg.lastMessage?.text}
+                          </p>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="border shrink-0"
+                        >
+                          Reply
+                        </Button>
                       </div>
-                      <Button variant="secondary" size="sm" className="border shrink-0">
-                        Reply
-                      </Button>
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center">
+                      No messages yet.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -301,21 +355,31 @@ const UserDashboardPage: NextPage = () => {
                 </Button>
               </CardHeader>
               <CardContent className="flex gap-3 overflow-x-auto pb-2">
-                {recentMatches.map((match) => (
-                  <div
-                    key={match.id}
-                    className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
-                  >
-                    <Avatar className="h-12 w-12">
-                      <AvatarImage
-                        src={match.avatarUrl}
-                        className="object-cover"
-                      />
-                      <AvatarFallback>{match.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <p className="text-xs font-medium">{match.name}</p>
-                  </div>
-                ))}
+                {newMatches.length > 0 ? (
+                  newMatches.map((match) => (
+                    <div
+                      key={match.id}
+                      className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer"
+                    >
+                      <Avatar className="h-12 w-12">
+                        <AvatarImage
+                          src={match.otherUser.profilePictureUrl}
+                          className="object-cover"
+                        />
+                        <AvatarFallback>
+                          {match.otherUser.name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <p className="text-xs font-medium">
+                        {match.otherUser.name}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center">
+                    No new matches.
+                  </p>
+                )}
               </CardContent>
             </Card>
 
@@ -324,33 +388,49 @@ const UserDashboardPage: NextPage = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-lg">My Groups</CardTitle>
-                    <CardDescription className="text-xs">The groups you&apos;ve made</CardDescription>
+                    <CardDescription className="text-xs">
+                      The groups you&apos;ve made
+                    </CardDescription>
                   </div>
                   <Link href="/user/tenant">
-                    <Button variant="outline" size="sm">View All</Button>
+                    <Button variant="outline" size="sm">
+                      View All
+                    </Button>
                   </Link>
                 </div>
               </CardHeader>
               <CardContent className="">
                 {groupsLoading ? (
-                  <p className="text-sm text-muted-foreground">Loading groups...</p>
+                  <p className="text-sm text-muted-foreground">
+                    Loading groups...
+                  </p>
                 ) : groups.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No groups yet. Create one to get started!</p>
+                  <p className="text-sm text-muted-foreground">
+                    No groups yet. Create one to get started!
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {groups.map((group) => (
-                      <div key={group.id} className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative">
+                      <div
+                        key={group.id}
+                        className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative"
+                      >
                         <Image
-                          src={group.property.photos?.[0] || "/placeholder-1.jpg"}
+                          src={
+                            group.property.photos?.[0] || "/placeholder-1.jpg"
+                          }
                           alt={group.property.title || "Property"}
                           width={100}
                           height={100}
                           className="rounded-md object-cover shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm line-clamp-2">{group.property.title}</p>
+                          <p className="font-semibold text-sm line-clamp-2">
+                            {group.property.title}
+                          </p>
                           <p className="text-xs text-muted-foreground line-clamp-1">
-                            {group.property.address?.street}, {group.property.address?.city}
+                            {group.property.address?.street},{" "}
+                            {group.property.address?.city}
                           </p>
                           <div className="mt-2">
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">

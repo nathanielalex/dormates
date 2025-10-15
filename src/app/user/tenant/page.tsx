@@ -246,9 +246,12 @@ const MyGroupsPage: NextPage = () => {
                     </div>
                   </CardContent>
                   <CardFooter className="bg-muted/5 p-4 flex justify-between items-center">
-                    <Link href={`/listing/roommate/${group.id}`}>
-                      <Button>Check Interested Users</Button>
-                    </Link>
+                    <div className="flex space-x-2">
+                      <Link href={`/listing/roommate/${group.id}`}>
+                        <Button>Check Interested Users</Button>
+                      </Link>
+                      <Button>Submit application</Button>
+                    </div>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">
