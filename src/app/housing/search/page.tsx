@@ -18,8 +18,10 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  SheetFooter,
+  SheetClose,
 } from "@/components/ui/sheet";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal, Map as MapIcon, List as ListIcon } from "lucide-react";
 import MapView from "@/components/MapView";
 import Navigation from "@/components/ui/nav";
 import Link from "next/link";
@@ -40,6 +42,9 @@ export default function SearchAndFilterPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Mobile view toggle (List vs Map)
+  const [mobileViewMode, setMobileViewMode] = useState<"list" | "map">("list");
 
   // Filter states
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
@@ -47,7 +52,6 @@ export default function SearchAndFilterPage() {
   const [propertyType, setPropertyType] = useState<string>("any");
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
 
-  // Fetch all properties once on mount
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -55,7 +59,6 @@ export default function SearchAndFilterPage() {
         setProperties(data);
         setFilteredProperties(data);
 
-        // Dynamically adjust price slider range
         if (data.length > 0) {
           const prices = data.map((p) => p.rent?.amount || 0);
           const min = Math.min(...prices);
@@ -72,13 +75,11 @@ export default function SearchAndFilterPage() {
     fetchData();
   }, []);
 
-  // Main filtering logic
   useEffect(() => {
     if (!properties.length) return;
 
     let filtered = [...properties];
 
-    // ✅ Search by title, city, or street
     if (searchQuery.trim()) {
       const lower = searchQuery.toLowerCase();
       filtered = filtered.filter(
@@ -89,13 +90,11 @@ export default function SearchAndFilterPage() {
       );
     }
 
-    // ✅ Price range (only if valid)
     filtered = filtered.filter((p) => {
       const price = p.rent?.amount ?? 0;
       return price >= priceRange[0] && price <= priceRange[1];
     });
 
-    // ✅ Property type
     if (propertyType !== "any") {
       filtered = filtered.filter(
         (p) =>
@@ -104,7 +103,6 @@ export default function SearchAndFilterPage() {
       );
     }
 
-    // ✅ Amenities (must include all selected)
     if (selectedAmenities.length > 0) {
       filtered = filtered.filter((p) => {
         const propertyAmenities = p.amenities?.map((a) => a.toLowerCase()) || [];
@@ -117,8 +115,8 @@ export default function SearchAndFilterPage() {
     setFilteredProperties(filtered);
   }, [searchQuery, priceRange, propertyType, selectedAmenities, properties]);
 
-  // Filter UI component
-  const Filters = () => {
+  // Filter UI Component
+  const FilterControls = ({ isMobile = false }) => {
     const amenitiesList = ["wifi", "laundry", "parking", "gym"];
 
     const handleAmenityToggle = (amenity: string) => {
@@ -130,10 +128,10 @@ export default function SearchAndFilterPage() {
     };
 
     return (
-      <div className="flex items-center gap-6">
-        <div className="flex-1 min-w-[180px] max-w-[220px]">
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
-            Price Range
+      <div className={`flex ${isMobile ? "flex-col gap-8 px-1" : "flex-row items-center gap-6"}`}>
+        <div className={isMobile ? "space-y-4" : "flex-1 min-w-[180px] max-w-[220px]"}>
+          <label className="text-sm font-semibold text-foreground mb-3 block">
+            Price Range (IDR)
           </label>
           <Slider
             min={priceBounds[0]}
@@ -141,23 +139,20 @@ export default function SearchAndFilterPage() {
             step={50}
             value={priceRange}
             onValueChange={(v) => setPriceRange(v as [number, number])}
-            className="mb-1"
+            className="mb-3 py-2"
           />
-          <div className="flex justify-between text-[10px] text-muted-foreground">
-            <span>IDR {priceRange[0].toLocaleString()}</span>
-            <span>IDR {priceRange[1].toLocaleString()}</span>
+          <div className="flex justify-between text-xs text-muted-foreground font-medium">
+            <span>{priceRange[0].toLocaleString()}</span>
+            <span>{priceRange[1].toLocaleString()}</span>
           </div>
         </div>
 
-        <div className="min-w-[130px]">
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+        <div className={isMobile ? "space-y-4" : "min-w-[130px]"}>
+          <label className="text-sm font-semibold text-foreground mb-2 block">
             Type
           </label>
-          <Select
-            value={propertyType}
-            onValueChange={(v) => setPropertyType(v)}
-          >
-            <SelectTrigger className="h-9 text-xs">
+          <Select value={propertyType} onValueChange={setPropertyType}>
+            <SelectTrigger className="h-10 text-sm w-full bg-background">
               <SelectValue placeholder="Any" />
             </SelectTrigger>
             <SelectContent>
@@ -169,20 +164,20 @@ export default function SearchAndFilterPage() {
           </Select>
         </div>
 
-        <div className="flex-1 min-w-[200px]">
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
+        <div className={isMobile ? "space-y-4" : "flex-1 min-w-[200px]"}>
+          <label className="text-sm font-semibold text-foreground mb-3 block">
             Amenities
           </label>
-          <div className="flex items-center gap-4">
+          <div className={`flex ${isMobile ? "flex-wrap gap-3" : "gap-4"}`}>
             {amenitiesList.map((a) => (
-              <div key={a} className="flex items-center space-x-1.5">
+              <div key={a} className="flex items-center space-x-2 bg-secondary/30 border border-border px-3 py-2 rounded-lg transition-colors hover:bg-secondary/50">
                 <Checkbox
-                  id={a}
+                  id={isMobile ? `mobile-${a}` : a}
                   checked={selectedAmenities.includes(a)}
                   onCheckedChange={() => handleAmenityToggle(a)}
-                  className="h-3.5 w-3.5"
+                  className="h-4 w-4"
                 />
-                <label htmlFor={a} className="text-xs capitalize cursor-pointer">
+                <label htmlFor={isMobile ? `mobile-${a}` : a} className="text-sm capitalize cursor-pointer select-none font-medium">
                   {a}
                 </label>
               </div>
@@ -190,245 +185,230 @@ export default function SearchAndFilterPage() {
           </div>
         </div>
 
-        <Button
-          className="h-9 px-4 text-xs"
-          variant="outline"
-          onClick={() => {
-            setSearchQuery("");
-            setPropertyType("any");
-            setSelectedAmenities([]);
-            setPriceRange(priceBounds);
-          }}
-        >
-          Reset
-        </Button>
+        {!isMobile && (
+          <Button
+            className="h-9 px-4 text-xs ml-auto"
+            variant="ghost"
+            onClick={() => {
+              setSearchQuery("");
+              setPropertyType("any");
+              setSelectedAmenities([]);
+              setPriceRange(priceBounds);
+            }}
+          >
+            Reset
+          </Button>
+        )}
       </div>
     );
   };
 
   return (
-    <div className="flex h-screen flex-col bg-muted/20 text-foreground overflow-hidden">
+    <div className="flex h-screen flex-col bg-background text-foreground overflow-hidden">
       <Navigation
         showSearch={true}
-        searchPlaceholder="Search by University, City, or Address..."
+        searchPlaceholder="Search by University, City..."
         onSearchChange={setSearchQuery}
       />
 
-      {/* Filters Bar */}
-      <div className="border-b bg-background">
-        <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      {/* Desktop Filters Bar */}
+      <div className="hidden lg:block border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-10">
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-3">
           <div className="flex items-center gap-4">
             <Link href="/user/dashboard">
               <Button variant="ghost" size="sm" className="shrink-0">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
               </Button>
             </Link>
-
-            {/* Desktop Filters */}
-            <div className="hidden flex-1 lg:block">
-              <Filters />
+            <div className="flex-1">
+              <FilterControls />
             </div>
-
-            {/* Mobile Filter Button */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline" className="ml-auto lg:hidden">
-                  <SlidersHorizontal className="mr-2 h-4 w-4" /> Filters
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-full sm:max-w-md">
-                <SheetHeader>
-                  <SheetTitle>Refine Your Search</SheetTitle>
-                </SheetHeader>
-                <div className="mt-6 space-y-6">
-                  <Filters />
-                </div>
-              </SheetContent>
-            </Sheet>
           </div>
         </div>
       </div>
 
-      <main className="flex-1 overflow-hidden">
-        <div className="mx-auto flex h-full w-full flex-col px-4 pb-4 pt-4 sm:px-6 lg:px-8">
+      <main className="flex-1 relative overflow-hidden">
+        <div className="flex h-full w-full">
+          
+          {/* Listings Panel */}
+          <div className={`
+            w-full lg:w-[450px] xl:w-[550px] flex flex-col bg-background border-r z-0
+            ${mobileViewMode === 'map' ? 'hidden lg:flex' : 'flex'}
+          `}>
+            {/* Mobile Header */}
+            <div className="lg:hidden p-4 border-b flex items-center justify-between bg-background sticky top-0 z-10">
+               <Link href="/user/dashboard">
+                  <Button variant="ghost" size="icon" className="-ml-2">
+                    <ArrowLeft className="h-5 w-5" />
+                  </Button>
+               </Link>
+               <span className="font-semibold text-sm">
+                 {filteredProperties.length} Results
+               </span>
+               <div className="w-9"></div>
+            </div>
 
-          {/* Mobile map - shows on smaller screens */}
-          <div className="mb-4 lg:hidden">
-            <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
-              <div className="h-[280px]">
-                <MapView
-                  listings={filteredProperties.map((p) => ({
-                    id: p.id,
-                    title: p.title || "Listing",
-                    price: p.rent?.amount ?? 0,
-                    coordinates: [
-                      p.geoLocation.coordinates[1],
-                      p.geoLocation.coordinates[0],
-                    ],
-                  }))}
-                  hoveredListingId={hoveredListingId}
-                />
-              </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-24 lg:pb-4">
+              {loading ? (
+                <div className="flex justify-center py-8">Loading...</div>
+              ) : filteredProperties.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <p>No homes found matching your filters.</p>
+                  <Button 
+                    variant="link" 
+                    onClick={() => {
+                      setPriceRange(priceBounds);
+                      setPropertyType("any");
+                      setSelectedAmenities([]);
+                    }}
+                  >
+                    Clear all filters
+                  </Button>
+                </div>
+              ) : (
+                filteredProperties.map((property) => (
+                  <Link key={property.id} href={`/housing/${property.id}`} className="block">
+                    <Card
+                      className="group overflow-hidden border-border/50 hover:border-primary/50 transition-all hover:shadow-md"
+                      onMouseEnter={() => setHoveredListingId(property.id)}
+                      onMouseLeave={() => setHoveredListingId(null)}
+                    >
+                      <div className="flex gap-3 p-3">
+                        <div className="relative h-28 w-32 shrink-0 overflow-hidden rounded-md bg-muted">
+                          <Image
+                            src={property.photos?.[0] || "/placeholder.jpg"}
+                            alt={property.title}
+                            fill
+                            className="object-cover transition-transform group-hover:scale-105"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-center flex-1 min-w-0 py-1">
+                          <h3 className="font-semibold truncate text-sm mb-1">{property.title}</h3>
+                          <p className="text-xs text-muted-foreground truncate mb-2">
+                            {property.address?.street}, {property.address?.city}
+                          </p>
+                          <div className="flex items-center justify-between mt-auto">
+                            <p className="text-sm font-bold text-primary">
+                              IDR {property.rent?.amount.toLocaleString()}
+                              <span className="text-[10px] font-normal text-muted-foreground ml-1">
+                                /{property.rent?.period?.replace("ly", "")}
+                              </span>
+                            </p>
+                            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                              <span>{property.totalRooms} Bed</span>
+                              <span>{property.totalBathrooms} Bath</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  </Link>
+                ))
+              )}
             </div>
           </div>
 
-          {/* Main layout: 40% left (listings) / 60% right (map) */}
-          <div className="flex flex-1 gap-3 overflow-hidden">
-            {/* Left side: Listings - 40% width */}
-            <div className="flex w-full flex-col overflow-hidden lg:w-[40%]">
-              {/* Listings Section - Scrollable */}
-              <div className="flex flex-1 flex-col overflow-hidden rounded-xl border bg-background shadow-sm">
-                <div className="border-b px-3 py-2">
-                  <p className="text-sm font-semibold text-foreground">
-                    {loading
-                      ? "Loading listings..."
-                      : `${filteredProperties.length} place${
-                          filteredProperties.length === 1 ? "" : "s"
-                        } found`}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedAmenities.length > 0
-                      ? `Matching ${selectedAmenities.length} amenit${
-                          selectedAmenities.length > 1 ? "ies" : "y"
-                        }.`
-                      : searchQuery
-                      ? `Results for "${searchQuery}".`
-                      : "Sorted by relevance. Adjust filters to refine."}
-                  </p>
-                </div>
-
-                <div className="flex-1 space-y-4 overflow-y-auto p-3">
-                  {loading ? (
-                    <p className="text-sm text-muted-foreground">Loading properties...</p>
-                  ) : filteredProperties.length === 0 ? (
-                    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                      No properties match your current filters.
-                    </div>
-                  ) : (
-                    filteredProperties.map((property) => {
-                      const rentAmount = property.rent?.amount ?? 0;
-                      const rentPeriod = property.rent?.period ?? "month";
-                      const propertyTypeLabel = property.propertyType || "Listing";
-                      const amenitiesPreview = property.amenities?.slice(0, 3) ?? [];
-                      const remainingAmenities = Math.max(
-                        (property.amenities?.length ?? 0) - amenitiesPreview.length,
-                        0
-                      );
-
-                      return (
-                        <Link key={property.id} href={`/housing/${property.id}`}>
-                          <Card
-                            className="group overflow-hidden border-muted/40 bg-background transition-all hover:border-primary/50 hover:shadow-lg"
-                            onMouseEnter={() => setHoveredListingId(property.id)}
-                            onMouseLeave={() => setHoveredListingId(null)}
-                          >
-                            <div className="flex flex-col gap-2.5 p-3">
-                              {/* Property Image */}
-                              <div className="relative h-40 w-full overflow-hidden rounded-lg">
-                                <Image
-                                  src={property.photos?.[0] || "/room.jpg"}
-                                  alt={property.title || "Property"}
-                                  fill
-                                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                                <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2.5 py-0.5 text-xs font-medium capitalize text-foreground shadow-sm">
-                                  {propertyTypeLabel}
-                                </span>
-                                {property.isAvailable && (
-                                  <span className="absolute right-2 top-2 rounded-full bg-green-500/90 px-2.5 py-0.5 text-xs font-medium text-white shadow-sm">
-                                    Available
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Property Details */}
-                              <div className="flex flex-col gap-1.5">
-                                {/* Title and Price */}
-                                <div className="flex items-start justify-between gap-2">
-                                  <h3 className="flex-1 text-base font-semibold leading-tight text-foreground">
-                                    {property.title}
-                                  </h3>
-                                  <div className="text-right">
-                                    <p className="text-base font-bold text-primary">
-                                      IDR {rentAmount.toLocaleString()}
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground">/{rentPeriod.replace(/ly$/, "")}</p>
-                                  </div>
-                                </div>
-
-                                {/* Address */}
-                                <p className="text-xs text-muted-foreground">
-                                  {property.address?.street}, {property.address?.city}
-                                </p>
-
-                                {/* Bed/Bath Info */}
-                                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                                  {property.totalRooms && (
-                                    <span className="flex items-center gap-1">
-                                      {property.totalRooms} bed{property.totalRooms > 1 ? 's' : ''}
-                                    </span>
-                                  )}
-                                  {property.totalBathrooms && (
-                                    <span className="flex items-center gap-1">
-                                      {property.totalBathrooms} bath{property.totalBathrooms > 1 ? 's' : ''}
-                                    </span>
-                                  )}
-                                  {property.size && (
-                                    <span className="flex items-center gap-1">
-                                      {property.size}m²
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Amenities */}
-                                {amenitiesPreview.length > 0 && (
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {amenitiesPreview.map((amenity) => (
-                                      <span
-                                        key={`${property.id}-${amenity}`}
-                                        className="rounded-full bg-muted px-2 py-0.5 text-[10px] capitalize text-muted-foreground"
-                                      >
-                                        {amenity}
-                                      </span>
-                                    ))}
-                                    {remainingAmenities > 0 && (
-                                      <span className="text-[10px] font-medium text-primary">
-                                        +{remainingAmenities} more
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </Card>
-                        </Link>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
+          {/* Map Panel */}
+          <div className={`
+            flex-1 bg-muted/20 relative h-full w-full
+            ${mobileViewMode === 'list' ? 'hidden lg:block' : 'block'}
+          `}>
+            {/* Key change forces re-render on mobile view toggle to fix gray tiles */}
+            <div className="absolute inset-0 z-0">
+              <MapView
+                key={mobileViewMode} // Re-mounts the map when view mode changes
+                listings={filteredProperties.map((p) => ({
+                  id: p.id,
+                  title: p.title || "Listing",
+                  price: p.rent?.amount ?? 0,
+                  coordinates: [
+                    p.geoLocation.coordinates[1],
+                    p.geoLocation.coordinates[0],
+                  ],
+                }))}
+                hoveredListingId={hoveredListingId}
+              />
             </div>
-
-            {/* Right side: Map - 60% width, Desktop only */}
-            <div className="hidden flex-1 lg:block lg:w-[60%]">
-              <div className="h-full overflow-hidden rounded-xl border bg-background shadow-sm">
-                <MapView
-                  listings={filteredProperties.map((p) => ({
-                    id: p.id,
-                    title: p.title || "Listing",
-                    price: p.rent?.amount ?? 0,
-                    coordinates: [
-                      p.geoLocation.coordinates[1],
-                      p.geoLocation.coordinates[0],
-                    ],
-                  }))}
-                  hoveredListingId={hoveredListingId}
-                />
-              </div>
+            
+            {/* Mobile Map Overlay Header */}
+            <div className="lg:hidden absolute top-4 left-4 z-10">
+               <Button 
+                 variant="secondary" 
+                 size="sm" 
+                 className="shadow-md rounded-full bg-background/90 backdrop-blur-sm"
+                 onClick={() => setMobileViewMode('list')}
+               >
+                 <ArrowLeft className="mr-2 h-4 w-4" /> Back to List
+               </Button>
             </div>
           </div>
         </div>
       </main>
+
+      {/* Mobile Floating Controls */}
+      <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-50 w-full justify-center px-4">
+        <div className="flex gap-3 shadow-lg rounded-full bg-background/95 backdrop-blur-sm p-1.5 border border-border">
+          <Button 
+            onClick={() => setMobileViewMode('list')}
+            variant={mobileViewMode === 'list' ? 'default' : 'ghost'}
+            size="sm"
+            className="rounded-full px-5"
+          >
+            <ListIcon className="mr-2 h-4 w-4" /> List
+          </Button>
+          <Button 
+            onClick={() => setMobileViewMode('map')}
+            variant={mobileViewMode === 'map' ? 'default' : 'ghost'}
+            size="sm"
+            className="rounded-full px-5"
+          >
+            <MapIcon className="mr-2 h-4 w-4" /> Map
+          </Button>
+        </div>
+
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button 
+              variant="default" 
+              className="rounded-full shadow-lg h-11 w-11 p-0 flex items-center justify-center"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="h-[85vh] rounded-t-xl flex flex-col p-0">
+            <div className="p-6 border-b">
+               <SheetHeader>
+                  <SheetTitle className="text-left text-xl font-bold">Filters</SheetTitle>
+               </SheetHeader>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6 pb-32">
+              <FilterControls isMobile={true} />
+            </div>
+            
+            <SheetFooter className="absolute bottom-0 left-0 w-full bg-background p-4 border-t">
+              <div className="flex gap-3 w-full">
+                 <Button 
+                   variant="outline" 
+                   className="flex-1 h-12"
+                   onClick={() => {
+                     setPriceRange(priceBounds);
+                     setPropertyType("any");
+                     setSelectedAmenities([]);
+                   }}
+                 >
+                   Reset
+                 </Button>
+                 <SheetClose asChild>
+                   <Button className="flex-1 h-12 text-base">
+                     Show {filteredProperties.length} Results
+                   </Button>
+                 </SheetClose>
+              </div>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      </div>
     </div>
   );
 }

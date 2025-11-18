@@ -96,11 +96,12 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
       <Navigation />
 
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      {/* Added bottom padding (pb-24) so mobile sticky footer doesn't cover content */}
+      <main className="container mx-auto px-4 py-6 md:py-8 pb-24 lg:pb-12">
         <Button
           variant="ghost"
           size="sm"
-          className="mb-4"
+          className="mb-4 -ml-2"
           onClick={() => router.back()}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
@@ -109,7 +110,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Title and Actions */}
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+          <h1 className="text-2xl md:text-4xl font-bold tracking-tight">
             {property.title}
           </h1>
           <div className="flex items-center flex-wrap gap-x-4 gap-y-2 mt-2 text-sm text-muted-foreground">
@@ -129,7 +130,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
             <Button
               variant="ghost"
               size="sm"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 ml-auto sm:ml-0"
             >
               <Heart className="w-4 h-4" /> Save
             </Button>
@@ -137,25 +138,28 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Image Gallery */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[400px]">
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+          {/* Main Image - adjusted height for mobile */}
+          <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[260px] md:h-[400px] bg-muted">
             <Image
               src={property.photos[0]}
               alt="Main listing image"
               fill
-              className="object-cover"
+              className="object-cover hover:scale-105 transition-transform duration-500"
+              priority
             />
           </div>
+          {/* Secondary Images - adjusted height for mobile */}
           {property.photos.slice(1, 4).map((img, index) => (
             <div
               key={index}
-              className="relative rounded-xl overflow-hidden h-[196px]"
+              className="relative rounded-xl overflow-hidden h-[125px] md:h-[196px] bg-muted hidden sm:block last:block"
             >
               <Image
                 src={img}
                 alt={`Listing image ${index + 2}`}
                 fill
-                className="object-cover"
+                className="object-cover hover:scale-105 transition-transform duration-300"
               />
             </div>
           ))}
@@ -166,12 +170,12 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
           {/* Left Column: Details */}
           <div className="lg:col-span-2">
             {/* Host & Specs */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
               <div>
-                <h2 className="text-2xl font-semibold">
+                <h2 className="text-xl md:text-2xl font-semibold">
                   From {property.ownerData?.companyName}
                 </h2>
-                <div className="flex items-center space-x-4 text-muted-foreground mt-2">
+                <div className="flex flex-wrap items-center gap-4 text-muted-foreground mt-2 text-sm md:text-base">
                   <span className="flex items-center gap-2">
                     <BedDouble className="w-5 h-5" /> {property.totalRooms} beds
                   </span>
@@ -183,7 +187,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                   </span>
                 </div>
               </div>
-              <Avatar className="h-16 w-16">
+              <Avatar className="h-14 w-14 md:h-16 md:w-16 border-2 border-border">
                 <AvatarImage
                   src={property.ownerData?.profilePictureUrl}
                   alt={property.ownerData?.companyName}
@@ -199,8 +203,8 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
 
             {/* Description */}
             <div>
-              <h3 className="text-xl font-semibold mb-2">About this place</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-lg md:text-xl font-semibold mb-2">About this place</h3>
+              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
                 {property.description}
               </p>
             </div>
@@ -209,12 +213,12 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
 
             {/* Amenities */}
             <div>
-              <h3 className="text-xl font-semibold mb-4">
+              <h3 className="text-lg md:text-xl font-semibold mb-4">
                 What this place offers
               </h3>
               <div className="flex flex-wrap gap-2">
                 {property.amenities.map((amenity) => (
-                  <Badge key={amenity} variant="secondary">
+                  <Badge key={amenity} variant="secondary" className="text-sm py-1 px-3">
                     {amenity}
                   </Badge>
                 ))}
@@ -225,16 +229,17 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
 
             {/* Location Map */}
             <div>
-              <h3 className="text-xl font-semibold mb-4">Location</h3>
-              <div className="h-[400px] rounded-lg overflow-hidden">
+              <h3 className="text-lg md:text-xl font-semibold mb-4">Location</h3>
+              {/* Adjusted height for mobile */}
+              <div className="h-[250px] md:h-[400px] rounded-lg overflow-hidden border">
                 <SingleMapView coordinates={property.geoLocation.coordinates} />
               </div>
             </div>
           </div>
 
-          {/* Right Column: Sticky CTA Card */}
-          <div className="lg:col-span-1">
-            <Card className="sticky top-24">
+          {/* Right Column: Sticky CTA Card (Desktop) */}
+          <div className="hidden lg:block lg:col-span-1">
+            <Card className="sticky top-24 shadow-md border-primary/10">
               <CardHeader>
                 <CardTitle className="text-2xl">
                   {property.rent.currency} {property.rent.amount.toLocaleString()}{" "}
@@ -247,18 +252,18 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                 <Link href={`/listing/create/${id}`} className="block">
                   <Button
                     size="lg"
-                    className="w-full text-lg h-12 bg-primary hover:bg-primary/90"
+                    className="w-full text-lg h-12 bg-primary hover:bg-primary/90 shadow-sm"
                   >
-                    Create Listing
+                    Create Group Listing
                   </Button>
                 </Link>
                 <Link href={`/listing/match/${property.id}`} className="block">
                   <Button
                     size="lg"
                     variant="outline"
-                    className="w-full text-lg h-12"
+                    className="w-full text-lg h-12 border-primary/20 hover:bg-primary/5"
                   >
-                    Find tenants
+                    Find Existing Groups
                   </Button>
                 </Link>
                 <p className="text-xs text-center text-muted-foreground">
@@ -272,17 +277,20 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
       </main>
 
       {/* Mobile Sticky CTA Footer */}
-      <div className="block lg:hidden fixed bottom-0 left-0 w-full bg-background border-t p-4 z-40">
-        <div className="flex justify-between items-center">
-          <div>
-            <p className="font-bold text-lg">
-              {property.rent.amount}{" "}
-              <span className="font-normal text-sm">/ month</span>
+      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm border-t p-4 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+        <div className="flex justify-between items-center gap-4">
+          <div className="flex-1">
+             <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Price</p>
+             <p className="font-bold text-xl text-primary">
+              {property.rent.amount.toLocaleString()}
+              <span className="font-normal text-xs text-muted-foreground">/mo</span>
             </p>
           </div>
-          <Button size="lg" className="px-8">
-            Interested
-          </Button>
+          <Link href={`/listing/match/${property.id}`}>
+             <Button size="lg" className="rounded-full shadow-lg px-6">
+               Find Groups
+             </Button>
+          </Link>
         </div>
       </div>
     </div>

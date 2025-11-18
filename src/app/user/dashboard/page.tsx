@@ -24,12 +24,12 @@ import Navigation from "@/components/ui/nav";
 import MapView from "@/components/MapView";
 import type { Property } from "@/types/property";
 import type { GroupWithMembersAndProperty } from "@/types/group";
-import type { ChatWithUsers } from "@/types/chat"; // Import ChatWithUsers type
+import type { ChatWithUsers } from "@/types/chat";
 
 // Firebase Services
 import { getAllProperties } from "@/firebase/services/property";
 import { fetchGroupsByUserId } from "@/firebase/services/group";
-import { fetchOldUserChats, fetchNewUserChats } from "@/firebase/services/chat"; // Import chat functions
+import { fetchOldUserChats, fetchNewUserChats } from "@/firebase/services/chat";
 
 const UserDashboardPage: NextPage = () => {
   const { user, loading } = useAuth();
@@ -38,8 +38,8 @@ const UserDashboardPage: NextPage = () => {
   // State for different data sections
   const [listings, setListings] = useState<Property[]>([]);
   const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
-  const [chats, setChats] = useState<ChatWithUsers[]>([]); // For recent messages
-  const [newMatches, setNewMatches] = useState<ChatWithUsers[]>([]); // For new matches
+  const [chats, setChats] = useState<ChatWithUsers[]>([]);
+  const [newMatches, setNewMatches] = useState<ChatWithUsers[]>([]);
 
   // Loading states
   const [listingsLoading, setListingsLoading] = useState(true);
@@ -89,7 +89,7 @@ const UserDashboardPage: NextPage = () => {
     fetchListings();
   }, []);
 
-  // Effect for fetching user-specific data (groups, chats, matches)
+  // Effect for fetching user-specific data
   useEffect(() => {
     if (!user?.uid) {
       setGroupsLoading(false);
@@ -101,7 +101,6 @@ const UserDashboardPage: NextPage = () => {
       try {
         setGroupsLoading(true);
         setChatLoading(true);
-        // Fetch groups, chats with messages, and new matches concurrently
         const [userGroups, userChats, userNewMatches] = await Promise.all([
           fetchGroupsByUserId(user.uid),
           fetchOldUserChats(user.uid),
@@ -143,8 +142,13 @@ const UserDashboardPage: NextPage = () => {
   return (
     <div className="bg-muted/5 min-h-screen">
       <Navigation />
-      <main className="container mx-auto p-4 md:p-6 lg:p-8">
-        <div className="mb-4">
+      
+      {/* FIX: Used specific padding classes instead of 'lg:p-8'.
+         'pt-24' adds space on mobile, 'lg:pt-28' adds more space on desktop.
+         This ensures the content clears the fixed navbar.
+      */}
+      <main className="container mx-auto px-4 pb-8 pt-24 md:px-6 lg:px-8 lg:pt-28">
+        <div className="mb-6">
           <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
         </div>
 
@@ -177,7 +181,7 @@ const UserDashboardPage: NextPage = () => {
                   <p className="text-sm text-muted-foreground">No listings available yet. Check back soon!</p>
                 ) : (
                   <div className="space-y-3">
-                    <div className="h-[280px] rounded-lg overflow-hidden border">
+                    <div className="h-[280px] rounded-lg overflow-hidden border relative z-0">
                       <MapView
                         listings={listings.map((p) => ({
                           id: p.id,
@@ -260,7 +264,7 @@ const UserDashboardPage: NextPage = () => {
                           <p className="text-xs text-muted-foreground truncate">{chat.lastMessage?.text}</p>
                         </div>
                         <Button variant="secondary" size="sm" className="border shrink-0" asChild>
-                           <Link href={`/chat/`}>Reply</Link>
+                           <Link href={`/chat`}>Reply</Link>
                         </Button>
                       </div>
                     )) : <p className="text-xs text-muted-foreground">No messages yet.</p>}
@@ -282,7 +286,7 @@ const UserDashboardPage: NextPage = () => {
               <CardContent className="flex gap-3 overflow-x-auto pb-2">
                 {chatLoading ? <p className="text-xs text-muted-foreground">Loading matches...</p> : (
                   newMatches.length > 0 ? newMatches.map((match) => (
-                    <Link href={`/chat/${match.id}`} key={match.id}>
+                    <Link href={`/chat`} key={match.id}>
                       <div className="flex flex-col items-center gap-2 flex-shrink-0 text-center cursor-pointer">
                         <Avatar className="h-12 w-12">
                           <AvatarImage src={match.otherUser.profilePictureUrl} className="object-cover" />
