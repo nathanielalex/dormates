@@ -22,44 +22,8 @@ import { Rating } from "@/types/property";
 import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
 import SingleMapView from "@/components/SingleMapView";
 import Image from "next/image";
-// --- MOCK DATA FOR DETAIL PAGE ---
-// In a real app, you would fetch this based on the [id] param
-const housingDetail = {
-  id: 1,
-  title: "Modern Downtown Loft near UCLA",
-  images: [
-    "/placeholder-1.jpg",
-    "/placeholder-2.jpg",
-    "/placeholder-3.jpg",
-    "/placeholder-1.jpg",
-  ],
-  address: "123 University Ave, Los Angeles, CA 90024",
-  price: 1200,
-  rating: 4.8,
-  reviews: 32,
-  bedrooms: 2,
-  bathrooms: 2,
-  area: 950, // in sqft
-  coordinates: [34.0689, -118.4452] as [number, number],
-  host: {
-    name: "Sarah Johnson",
-    avatarUrl: "https://i.pravatar.cc/150?img=4",
-    joinedDate: "2023",
-  },
-  description:
-    "A bright and spacious loft perfect for students. Located just a 10-minute walk from the south side of campus. The apartment comes fully furnished with modern amenities, high-speed internet, and a dedicated study nook. The building is secure and features a shared rooftop terrace with great views.",
-  amenities: [
-    "wifi",
-    "In-unit Laundry",
-    "Air Conditioning",
-    "Dishwasher",
-    "Rooftop Terrace",
-    "Secure Entry",
-    "Parking",
-    "Gym Access",
-  ],
-};
-// --- END MOCK DATA ---
+import { useAuth } from "@/context/AuthContext";
+import { Loading } from "@/components/Loading";
 
 function calculateAverageRating(ratings?: Rating[]): number {
   if (!ratings || ratings.length === 0) {
@@ -73,31 +37,59 @@ function calculateAverageRating(ratings?: Rating[]): number {
 export default function HousingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const { id } = use(params);
+  
+  const { user, loading: authLoading } = useAuth();
+
   const [property, setProperty] = useState<PropertyWithOwner | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [dataLoading, setDataLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/login");
+    }
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
     const fetchProperty = async () => {
+      if (authLoading || !user) return;
+
       try {
-        setLoading(true);
+        setDataLoading(true);
         setError(null);
         const result = await getPropertyWithOwner(id);
         setProperty(result);
-        
       } catch (err) {
         setError((err as Error).message);
       } finally {
-        setLoading(false);
+        setDataLoading(false);
       }
     };
 
     fetchProperty();
-  }, [id]);
+  }, [id, authLoading, user]);
 
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
-  if (!property) return <div>No property found.</div>;
+  if (authLoading || (user && dataLoading)) return <Loading message="Loading property..." />;
+  
+  if (!user) return null;
+
+  if (error) return (
+    <div className="bg-background text-foreground min-h-screen flex flex-col">
+       <Navigation />
+       <div className="flex-1 flex items-center justify-center p-8 text-destructive">
+          Error: {error}
+       </div>
+    </div>
+  );
+
+  if (!property) return (
+    <div className="bg-background text-foreground min-h-screen flex flex-col">
+      <Navigation />
+      <div className="flex-1 flex items-center justify-center p-8">
+        No property found.
+      </div>
+    </div>
+  );
 
   return (
     <div className="bg-background text-foreground min-h-screen">
@@ -198,7 +190,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                   className="object-cover"
                 />
                 <AvatarFallback>
-                  {property.ownerData?.companyName.charAt(0)}
+                  {property.ownerData?.companyName?.charAt(0) || "O"}
                 </AvatarFallback>
               </Avatar>
             </div>
@@ -284,7 +276,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
         <div className="flex justify-between items-center">
           <div>
             <p className="font-bold text-lg">
-              ${housingDetail.price}{" "}
+              {property.rent.amount}{" "}
               <span className="font-normal text-sm">/ month</span>
             </p>
           </div>

@@ -32,12 +32,6 @@ export default function NotFound() {
         <p className="font-sans font-semibold text-xl md:text-2xl tracking-tight">
           NOT <span className="text-primary">FOUND.</span>
         </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-accent/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Go home
-        </Link>
       </footer>
     </main>
   );
