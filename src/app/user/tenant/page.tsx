@@ -30,15 +30,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  Users,
-  PlusCircle,
-  MoreHorizontal,
-  ArrowLeft,
-} from "lucide-react";
+import { Users, PlusCircle, MoreHorizontal, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/ui/nav";
 import { GroupWithMembersAndProperty } from "@/types/group";
-import { fetchGroupsByUserId } from "@/firebase/services/group"; 
+import { consentApplicant, fetchGroupsByUserId } from "@/firebase/services/group";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
@@ -79,9 +74,33 @@ const MyGroupsPage: NextPage = () => {
     }
   }, [user]);
 
+  const handleApply = async (groupId: string, applicantId: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (!groupId || !applicantId) {
+        setError("Missing groupId or applicantId");
+        return;
+      }
+      await consentApplicant(groupId, applicantId);
+      if (user?.uid) {
+        const updatedGroups = await fetchGroupsByUserId(user.uid);
+        setGroups(updatedGroups);
+      }
+    } catch (err) {
+      setError("Failed to update status. Please try again.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) return <Loading message="Loading your groups..." />;
   if (error) return <ErrorPageComponent message={error} />;
-  if (!user) return <div className="p-8 text-center">Please log in to see your groups.</div>
+  if (!user)
+    return (
+      <div className="p-8 text-center">Please log in to see your groups.</div>
+    );
 
   return (
     <div className="bg-muted/5 min-h-screen">
@@ -110,6 +129,9 @@ const MyGroupsPage: NextPage = () => {
             {groups.map((group) => {
               const spotsLeft = group.maxSize - group.currentSize;
               const isCreator = user.uid === group.creatorId;
+              const memberIndex = group.members.findIndex(
+                (member) => member.userId === user.uid
+              );
 
               return (
                 <Card key={group.id} className="flex flex-col">
@@ -185,16 +207,35 @@ const MyGroupsPage: NextPage = () => {
                         </Badge>
                       </div>
                     </div>
+                    <Separator />
+                    {group.members[memberIndex].applyConsent ? (
+                      <h4 className="text-sm font-semibold">
+                        You have agreed to apply together with the group
+                      </h4>
+                    ) : (
+                      <div className="flex flex-row items-center space-x-2">
+                        <h4 className="text-sm font-semibold">
+                          Agree to live with group?
+                        </h4>
+                        <Button
+                          onClick={() => handleApply(
+                            group.id,
+                            group.members[memberIndex].userId
+                          )}
+                        >
+                          Agree Apply
+                        </Button>
+                      </div>
+                    )}
                   </CardContent>
                   <CardFooter className="bg-muted/5 p-4 flex justify-between items-center">
                     {/* --- FIX STARTS HERE --- */}
-                    {isCreator ? (
+                    {isCreator && (
                       <Link href={`/listing/roommate/${group.id}`}>
-                        <Button>Check Interested Users</Button>
+                        <Button variant="outline">
+                          Check Interested Users
+                        </Button>
                       </Link>
-                    ) : (
-                      // If not the creator, render an empty div to keep spacing consistent
-                      <div></div>
                     )}
                     {/* --- FIX ENDS HERE --- */}
                     <DropdownMenu>

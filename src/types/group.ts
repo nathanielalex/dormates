@@ -31,6 +31,7 @@ export interface Group extends GroupData {
 export interface GroupMember {
   userId: string;
   joinedAt: Timestamp;
+  applyConsent: boolean; //UPDATE
 }
 
 export interface GroupMemberWithUser extends GroupMember {
