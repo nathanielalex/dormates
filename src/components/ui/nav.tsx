@@ -19,7 +19,7 @@ import {
   User,
   Search,
   LayoutGrid as LayoutGridIcon,
-  Menu,
+  // Menu,
 } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { motion, AnimatePresence, Variants } from "framer-motion"

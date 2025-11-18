@@ -148,12 +148,18 @@ export default function CreateProfilePage() {
         return
       }
 
-      const response = await fetch(`/api/image/upload?filename=${formData.profilePicture.name}`, {
-        method: "POST",
-        body: formData.profilePicture,
-      })
+      const file = formData.profilePicture;
+      const arrayBuffer = await file.arrayBuffer();
 
-      const uploadResult = await response.json().catch(() => null)
+      const response = await fetch(`/api/image/upload?filename=${file.name}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": file.type,
+        },
+        body: arrayBuffer,
+      });
+
+      const uploadResult = await response.json();
 
       if (!response.ok) {
         const message =

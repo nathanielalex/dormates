@@ -3,40 +3,40 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MapPin, Menu, MessageSquare, Search, Users } from "lucide-react";
+import { MapPin, MessageSquare, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import React from "react";
-import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "next/navigation";
+// import { useAuth } from "@/context/AuthContext";
+// import { useRouter } from "next/navigation";
 import Navigation from "@/components/ui/nav"; // Ensure using the new nav
 
 export default function HomePage() {
-  const auth = useAuth();
-  const router = useRouter();
+  // const auth = useAuth();
+  // const router = useRouter();
   
   // Smooth scroll handler
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    const targetId = e.currentTarget.href.split("#")[1];
-    const targetElement = document.getElementById(targetId);
+  // const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  //   e.preventDefault();
+  //   const targetId = e.currentTarget.href.split("#")[1];
+  //   const targetElement = document.getElementById(targetId);
 
-    if (targetElement) {
-      targetElement.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  };
+  //   if (targetElement) {
+  //     targetElement.scrollIntoView({
+  //       behavior: "smooth",
+  //       block: "start",
+  //     });
+  //   }
+  // };
 
-  const handleDashboardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    if (auth.user?.role == "student") {
-      router.push("/user/dashboard") 
-    } else if (auth.user?.role == "owner") {
-      router.push("/owner/dashboard")
-    }
-  }
+  // const handleDashboardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  //   e.preventDefault();
+  //   if (auth.user?.role == "student") {
+  //     router.push("/user/dashboard") 
+  //   } else if (auth.user?.role == "owner") {
+  //     router.push("/owner/dashboard")
+  //   }
+  // }
 
   return (
     <div className="bg-background text-foreground min-h-screen overflow-x-hidden">

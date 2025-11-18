@@ -1,6 +1,6 @@
 // app/not-found.tsx
 
-import Link from "next/link";
+// import Link from "next/link";
 // The hero component is in the same file, so no need to import it separately.
 // Let's assume the hero component is in "@/components/not-found/hero" as per your image
 import NotFoundHero from "@/components/not-found/hero"; 
