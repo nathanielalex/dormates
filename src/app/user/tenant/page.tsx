@@ -97,10 +97,7 @@ const MyGroupsPage: NextPage = () => {
 
   if (loading) return <Loading message="Loading your groups..." />;
   if (error) return <ErrorPageComponent message={error} />;
-  if (!user)
-    return (
-      <div className="p-8 text-center">Please log in to see your groups.</div>
-    );
+  if (!user) return <ErrorPageComponent message={"Please log in to see your groups."} />;
 
   return (
     <div className="bg-muted/5 min-h-screen">
