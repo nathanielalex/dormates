@@ -231,8 +231,14 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
             <div>
               <h3 className="text-lg md:text-xl font-semibold mb-4">Location</h3>
               {/* Adjusted height for mobile */}
-              <div className="h-[250px] md:h-[400px] rounded-lg overflow-hidden border">
-                <SingleMapView coordinates={property.geoLocation.coordinates} />
+              <div className="h-[250px] md:h-[400px] my-10 rounded-lg overflow-hidden border">
+                <SingleMapView 
+                  // Fix: Swap [long, lat] to [lat, long] for Leaflet
+                  coordinates={[
+                    property.geoLocation.coordinates[1], 
+                    property.geoLocation.coordinates[0]
+                  ]} 
+                />
               </div>
             </div>
           </div>
@@ -277,7 +283,8 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
       </main>
 
       {/* Mobile Sticky CTA Footer */}
-      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm border-t p-4 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+      {/* Fix: Increased z-index to z-[1001] to sit above Leaflet map controls */}
+      <div className="lg:hidden fixed bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm border-t p-4 z-[1001] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
         <div className="flex justify-between items-center gap-4">
           <div className="flex-1">
              <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Price</p>
