@@ -143,61 +143,64 @@ export default function ChatWindow({
               {chat?.otherUser.name}
             </h3>
           </div>
-          <ScrollArea className="flex-1 px-6 py-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${
-                    message.senderId === user?.uid
-                      ? "justify-end"
-                      : "justify-start"
-                  }`}
-                >
+          <div className="flex flex-col flex-1 overflow-hidden">
+            <div className="flex-1 px-6 py-4 h-full overflow-y-auto overflow-x-hidden" ref={scrollAreaRef}>
+              <div className="space-y-4">
+                {messages.map((message) => (
                   <div
-                    className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
+                    key={message.id}
+                    className={`flex ${
                       message.senderId === user?.uid
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted"
+                        ? "justify-end"
+                        : "justify-start"
                     }`}
                   >
-                    <p>{message.text}</p>
-                    <p
-                      className={`text-xs mt-1 ${
+                    <div
+                      className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl break-words ${
                         message.senderId === user?.uid
-                          ? "text-primary-foreground/70"
-                          : "text-muted-foreground"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
                       }`}
                     >
-                      {message.timestamp
-                        .toDate()
-                        .toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hour12: false,
-                        })}
-                    </p>
+                      <p>{message.text}</p>
+                      <p
+                        className={`text-xs mt-1 ${
+                          message.senderId === user?.uid
+                            ? "text-primary-foreground/70"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {message.timestamp
+                          .toDate()
+                          .toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                          })}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </ScrollArea>
+          </div>
           <div className="px-6 py-4 border-t bg-background">
-            <div className="relative">
+            <form onSubmit={handleSendMessage} className="relative">
               <Input
                 placeholder="Type a message..."
                 className="pr-16 h-12"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-              />{" "}
+              />
+
               <Button
+                type="submit"
                 size="icon"
                 className="absolute top-1/2 right-2 -translate-y-1/2"
-                onClick={handleSendMessage}
               >
                 <Send className="h-5 w-5" />
               </Button>
-            </div>
+            </form>
           </div>
         </>
       ) : (

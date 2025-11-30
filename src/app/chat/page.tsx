@@ -39,7 +39,7 @@ export default function MessagesPage() {
   return (
     <div className="bg-background text-foreground flex flex-col h-screen">
       {/* Header */}
-      <Navigation />
+      {/* <Navigation /> */}
 
       {/* Main Content */}
       <main className="flex-1 flex overflow-hidden">
@@ -61,20 +61,22 @@ export default function MessagesPage() {
           )
         ) : (
           <>
-            <div className="w-full md:w-[350px] lg:w-[400px]">
+            <div className="w-[350px] lg:w-[400px] border-r">
               <ChatSidebar
                 activeChatId={activeChatId}
                 onSelectChat={handleSelectChat}
                 setIsFirstChat={setIsFirstChat}
               />
             </div>
-            <ChatWindow
-              activeChatId={activeChatId}
-              isMobileView={isMobileView}
-              setView={setView}
-              isFirstChat={isFirstChat}
-              setIsFirstChat={setIsFirstChat}
-            />
+            <div className="flex-1">
+              <ChatWindow
+                activeChatId={activeChatId}
+                isMobileView={isMobileView}
+                setView={setView}
+                isFirstChat={isFirstChat}
+                setIsFirstChat={setIsFirstChat}
+              />
+            </div>
           </>
         )}
       </main>
