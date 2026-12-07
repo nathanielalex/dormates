@@ -25,7 +25,7 @@ import { createApplication } from "@/firebase/services/application"
 import type { ApplicationData } from "@/types/application"
 import { Loading } from "@/components/Loading"
 
-import { cosineSimilarity } from "@/lib/cosine_sim"
+import { rankGroupsByCompatibility } from "@/lib/compatibility"
 import type { StudentData } from "@/types/user"
 import Image from "next/image"
 import ErrorPageComponent from "@/components/Error"
@@ -110,47 +110,7 @@ export default function ListingMatchPage({
         }
 
         const currentUser = currentUserDoc as StudentData
-        const normalize = (val: number | null | undefined, min: number, max: number) => {
-          if (val === null || val === undefined || isNaN(val)) return 0.5
-          return (val - min) / (max - min)
-        }
-
-        const groupWithSimilarity: GroupWithSimilarity[] = groupData.map((group) => {
-          const memberSimilarities = group.members
-            .filter((m) => m.user.role === "student")
-            .map((m) => {
-              const member = m.user as StudentData
-              const userBudget = currentUser.housingPreferences?.maxBudget ?? 0
-              const memberBudget = member.housingPreferences?.maxBudget ?? 0
-              const userLease = currentUser.housingPreferences?.leaseDuration
-              const memberLease = member.housingPreferences?.leaseDuration
-              const userVec = [normalize(userBudget, 100, 10000), normalize(userLease, 1, 36)]
-              const memberVec = [normalize(memberBudget, 100, 10000), normalize(memberLease, 1, 36)]
-
-              const lifestyleKeys: (keyof StudentData["lifestylePreferences"])[] = ["smoking", "pets", "quietHours"]
-              const lifestyleMatches = lifestyleKeys.map((key) =>
-                currentUser.lifestylePreferences[key] === member.lifestylePreferences[key] ? 1 : 0
-              )
-
-              const combinedUserVec = [...userVec, ...lifestyleMatches]
-              const combinedMemberVec = [...memberVec, ...lifestyleMatches]
-              let sim = cosineSimilarity(combinedUserVec, combinedMemberVec)
-              sim = (sim + 1) / 2
-              return sim
-            })
-
-          const avgSimilarity =
-            memberSimilarities.length > 0
-              ? memberSimilarities.reduce((a, b) => a + b, 0) / memberSimilarities.length
-              : 0
-
-          return {
-            ...group,
-            similarityScore: avgSimilarity,
-          }
-        })
-
-        const sortedGroups = groupWithSimilarity.sort((a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0))
+        const sortedGroups = rankGroupsByCompatibility(currentUser, groupData)
         setGroups(sortedGroups)
         setError(null)
       } catch (err) {
