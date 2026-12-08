@@ -19,7 +19,7 @@ import type { PutBlobResult } from "@vercel/blob"
 import { updateUser } from "@/firebase/services/users"
 import { type StudentData } from "@/types/user"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/context/AuthContext"
+import { useAuthGuard } from "@/components/AuthGuard"
 import { Loading } from "@/components/Loading"
 import { toast } from "sonner"
 
@@ -42,8 +42,7 @@ interface ProfileFormData {
 
 export default function CreateProfilePage() {
   const router = useRouter()
-  const auth = useAuth()
-  const user = auth.user
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] })
   const [step, setStep] = useState(1)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [formData, setFormData] = useState<ProfileFormData>({
@@ -62,7 +61,6 @@ export default function CreateProfilePage() {
     quietHours: "10 PM - 8 AM",
   })
   const [error, setError] = useState<string | null>(null)
-  // const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProfileFormData, string>>>({})
 
@@ -120,7 +118,6 @@ export default function CreateProfilePage() {
 
     setLoading(true)
     setError(null)
-    // setSuccess(null)
 
     try {
       const updatedData: Partial<StudentData> = {
@@ -201,6 +198,7 @@ export default function CreateProfilePage() {
     }
   }
 
+  if (!isAuthorized) return <Loading message="Checking access..." />
   if (loading) return <Loading message="Submitting..."/>
 
   const StepIndicator = () => (

@@ -34,28 +34,24 @@ import { Users, PlusCircle, MoreHorizontal, ArrowLeft } from "lucide-react";
 import Navigation from "@/components/ui/nav";
 import { GroupWithMembersAndProperty } from "@/types/group";
 import { consentApplicant, fetchGroupsByUserId } from "@/firebase/services/group";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
 import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 
 const MyGroupsPage: NextPage = () => {
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    async function loadGroup() {
-      if (!user?.uid) {
-        setLoading(false);
-        console.log("You must sign in first");
-        return;
-      }
+    if (!isAuthorized || !user?.uid) return;
 
+    async function loadGroup(uid: string) {
       try {
         setLoading(true);
-        const groupData = await fetchGroupsByUserId(user.uid);
+        const groupData = await fetchGroupsByUserId(uid);
         setGroups(groupData);
         setError(null);
       } catch (err) {
@@ -69,10 +65,8 @@ const MyGroupsPage: NextPage = () => {
       }
     }
 
-    if (user) {
-      loadGroup();
-    }
-  }, [user]);
+    loadGroup(user.uid);
+  }, [isAuthorized, user]);
 
   const handleApply = async (groupId: string, applicantId: string) => {
     setLoading(true);
@@ -95,9 +89,9 @@ const MyGroupsPage: NextPage = () => {
     }
   };
 
+  if (!isAuthorized || !user) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading your groups..." />;
   if (error) return <ErrorPageComponent message={error} />;
-  if (!user) return <ErrorPageComponent message={"Please log in to see your groups."} />;
 
   return (
     <div className="bg-muted/5 min-h-screen">

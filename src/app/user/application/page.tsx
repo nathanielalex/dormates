@@ -27,7 +27,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
 import { Property } from "@/types/property";
 import { fetchPropertiesByApplicantId } from "@/firebase/services/application";
 import { toast } from "sonner";
@@ -35,100 +35,24 @@ import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 import Image from "next/image";
 
-// --- TYPE DEFINITION & MOCK DATA ---
-// interface SavedListing {
-//   id: number;
-//   title: string;
-//   address: string;
-//   price: number;
-//   bedrooms: number;
-//   bathrooms: number;
-//   imageUrl: string;
-//   savedAt: Date;
-// }
-
-// const mockSavedListings: SavedListing[] = [
-//   {
-//     id: 1,
-//     title: "Modern Downtown Loft",
-//     address: "123 University Ave, Los Angeles",
-//     price: 1200,
-//     bedrooms: 2,
-//     bathrooms: 2,
-//     imageUrl: "/placeholder-1.jpg",
-//     savedAt: new Date("2025-09-28"),
-//   },
-//   {
-//     id: 3,
-//     title: "Spacious 3-Bedroom Flat",
-//     address: "789 Student Way, Los Angeles",
-//     price: 950,
-//     bedrooms: 3,
-//     bathrooms: 2,
-//     imageUrl: "/placeholder-2.jpg",
-//     savedAt: new Date("2025-09-30"),
-//   },
-//   {
-//     id: 4,
-//     title: "Sunny Apartment with Balcony",
-//     address: "101 Dorm Row, Los Angeles",
-//     price: 1100,
-//     bedrooms: 2,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-3.jpg",
-//     savedAt: new Date("2025-09-25"),
-//   },
-//   {
-//     id: 2,
-//     title: "Cozy Campus-Side Studio",
-//     address: "456 College St, Los Angeles",
-//     price: 850,
-//     bedrooms: 1,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-4.jpg",
-//     savedAt: new Date("2025-10-01"),
-//   },
-//   {
-//     id: 5,
-//     title: "Arts District 2-Bedroom",
-//     address: "555 Gallery Ct, Los Angeles",
-//     price: 1350,
-//     bedrooms: 2,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-5.jpg",
-//     savedAt: new Date("2025-09-29"),
-//   },
-// ];
-
-// const user = {
-//   name: "Nathaniel",
-//   avatarUrl: "/placeholder-my-avatar.jpg",
-// };
-
 const SavedListingsPage: NextPage = () => {
-
-  // const [listings, setListings] = useState(mockSavedListings);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOption, setSortOption] = useState("savedAt-desc");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
 
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const [properties, setProperties] = useState<Property[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    async function loadGroup() {
-      if (!user) {
-        console.log("you must sign in first");
-        return;
-      }
+    if (!isAuthorized || !user) return;
 
+    async function loadGroup(uid: string) {
       try {
         setLoading(true);
-        const propertyData = await fetchPropertiesByApplicantId(user?.uid);
+        const propertyData = await fetchPropertiesByApplicantId(uid);
         setProperties(propertyData);
-        console.log(propertyData);
         setError(null);
       } catch (err) {
         const message = `Failed to fetch group: ${err}`;
@@ -141,36 +65,12 @@ const SavedListingsPage: NextPage = () => {
       }
     }
 
-    loadGroup();
-  }, [user]);
+    loadGroup(user.uid);
+  }, [isAuthorized, user]);
 
+  if (!isAuthorized) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading property data..." />;
   if (error) return <ErrorPageComponent message={error} />;
-
-  // const filteredAndSortedListings = useMemo(() => {
-  //   return listings
-  //     .filter(
-  //       (listing) =>
-  //         listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //         listing.address.toLowerCase().includes(searchTerm.toLowerCase())
-  //     )
-  //     .sort((a, b) => {
-  //       switch (sortOption) {
-  //         case "price-asc":
-  //           return a.price - b.price;
-  //         case "price-desc":
-  //           return b.price - a.price;
-  //         case "savedAt-desc":
-  //           return b.savedAt.getTime() - a.savedAt.getTime();
-  //         default:
-  //           return 0;
-  //       }
-  //     });
-  // }, [listings, searchTerm, sortOption]);
-
-  // const removeListing = (id: number) => {
-  //   setListings((prev) => prev.filter((listing) => listing.id !== id));
-  // };
 
   const ListingCard = ({ listing }: { listing: Property }) => (
     <Card
@@ -222,14 +122,6 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              {/* <Button
-                variant="outline"
-                size="sm"
-                className="px-3"
-                onClick={() => removeListing(listing.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button> */}
             </div>
           </div>
         </>
@@ -278,14 +170,6 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              {/* <Button
-                variant="outline"
-                size="sm"
-                className="px-3"
-                onClick={() => removeListing(listing.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button> */}
             </div>
           </div>
         </>

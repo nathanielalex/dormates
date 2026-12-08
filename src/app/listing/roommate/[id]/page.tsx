@@ -24,7 +24,7 @@ import {
   updateApplicationStatus,
 } from "@/firebase/services/application";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
 import { createChatRoom } from "@/firebase/services/chat";
 // Import both 'accept' and 'fetchGroupMembers'
 import { acceptApplicantIntoGroup, fetchGroupMembers } from "@/firebase/services/group";
@@ -38,7 +38,7 @@ export default function ButtonMatchPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params); // 'id' here is the groupId
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const router = useRouter();
 
   const [applications, setApplications] = useState<ApplicationWithUser[]>([]);
@@ -85,6 +85,8 @@ export default function ButtonMatchPage({
 
 
   useEffect(() => {
+    if (!isAuthorized || !user) return;
+
     async function fetchData() {
       try {
         setLoading(true);
@@ -114,11 +116,11 @@ export default function ButtonMatchPage({
       }
     }
     fetchData();
-  }, [id]);
+  }, [id, isAuthorized, user]);
 
+  if (!isAuthorized || !user) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading applications..." />;
   if (error) return <ErrorPageComponent message={error} />;
-  if (!user) return <p>please log in</p>;
 
   const currentProfile = applications[currentIndex];
 

@@ -20,7 +20,7 @@ import Navigation from "@/components/ui/nav"
 import type { GroupMemberWithUser, GroupWithMembersAndProperty } from "@/types/group"
 import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group"
 import { getUserById } from "@/firebase/services/users"
-import { useAuth } from "@/context/AuthContext"
+import { useAuthGuard } from "@/components/AuthGuard"
 import { createApplication } from "@/firebase/services/application"
 import type { ApplicationData } from "@/types/application"
 import { Loading } from "@/components/Loading"
@@ -41,7 +41,7 @@ export default function ListingMatchPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = use(params)
-  const { user } = useAuth()
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] })
   const router = useRouter()
 
   const [groups, setGroups] = useState<GroupWithSimilarity[]>([])
@@ -59,14 +59,12 @@ export default function ListingMatchPage({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-    // FIX: Removed 'any' cast. e.clientX is sufficient for pointer events.
     startXRef.current = e.clientX
     setIsDragging(true)
   }
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || startXRef.current === null) return
-    // FIX: Removed 'any' cast. e.clientX is sufficient.
     const clientX = e.clientX
     setDragX(clientX - startXRef.current)
   }
@@ -91,18 +89,14 @@ export default function ListingMatchPage({
   }
 
   useEffect(() => {
-    async function loadGroups() {
+    if (!isAuthorized || !user) return
+
+    async function loadGroups(uid: string) {
       try {
         setLoading(true)
         const groupData = await fetchGroupAndMembersByPropertyId(id)
 
-        if (!user) {
-          setGroups(groupData)
-          setLoading(false)
-          return
-        }
-
-        const currentUserDoc = await getUserById(user.uid)
+        const currentUserDoc = await getUserById(uid)
         if (!currentUserDoc || currentUserDoc.role !== "student") {
           setGroups(groupData)
           setLoading(false)
@@ -122,8 +116,8 @@ export default function ListingMatchPage({
       }
     }
 
-    loadGroups()
-  }, [id, user])
+    loadGroups(user.uid)
+  }, [id, isAuthorized, user])
 
   const currentListing = groups[currentIndex]
 
@@ -163,6 +157,7 @@ export default function ListingMatchPage({
     setIsProfileOpen(true)
   }
 
+  if (!isAuthorized) return <Loading message="Checking access..." />
   if (loading) return <Loading message="Loading groups..." />
   if (error) return <ErrorPageComponent message={error} />
 

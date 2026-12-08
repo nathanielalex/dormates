@@ -1,5 +1,4 @@
-// src/context/AuthContext.tsx
-"use client"
+"use client";
 
 import React, {
   createContext,
@@ -8,12 +7,11 @@ import React, {
   useState,
   useMemo,
   ReactNode,
-} from "react"
-import { onAuthStateChanged } from "firebase/auth"
-import { doc, getDoc } from "firebase/firestore"
+} from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { doc, onSnapshot } from "firebase/firestore";
 
-// Firebase Imports
-import { auth, db } from "@/firebase/firebaseConfig" // Make sure to export 'db' from your config
+import { auth, db } from "@/firebase/firebaseConfig";
 import {
   signInWithEmail,
   signUpWithEmail,
@@ -23,70 +21,85 @@ import {
   verifyPhoneCode,
   signUpWithEmailOwner,
   signInWithGoogleOwner,
-} from "@/firebase/auth"
-import { OwnerData, StudentData } from "@/types/user"
+} from "@/firebase/auth";
+import { OwnerData, StudentData } from "@/types/user";
 
-// Import your custom user types
-// (Adjust the path if necessary)
-// import type { StudentUser, OwnerUser } from "@/firebase/services/users"
-
-// 1. Define a comprehensive AppUser type for FirebaseAuth
 export type AppUser = (StudentData | OwnerData) & {
-  uid: string
-  email?: string | null
-}
+  uid: string;
+  email?: string | null;
+};
 
-// Define the shape of the context data
 interface AuthContextType {
-  user: AppUser | null // Use the new AppUser type
-  loading: boolean
-  signIn: typeof signInWithEmail
-  signUp: typeof signUpWithEmail
-  signUpOwner: typeof signUpWithEmailOwner
-  signInWithGoogleOwner: typeof signInWithGoogleOwner
-  signOut: typeof signOutUser
-  signInWithGoogle: typeof signInWithGoogle
-  signInWithPhone: typeof signInWithPhone
-  verifyPhoneCode: typeof verifyPhoneCode
+  user: AppUser | null;
+  loading: boolean;
+  signIn: typeof signInWithEmail;
+  signUp: typeof signUpWithEmail;
+  signUpOwner: typeof signUpWithEmailOwner;
+  signInWithGoogleOwner: typeof signInWithGoogleOwner;
+  signOut: typeof signOutUser;
+  signInWithGoogle: typeof signInWithGoogle;
+  signInWithPhone: typeof signInWithPhone;
+  verifyPhoneCode: typeof verifyPhoneCode;
 }
 
-// Create the context
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Create the provider component
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<AppUser | null>(null) // Use the new AppUser type
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
-      if (authUser) {
-        // 2. User is authenticated, now fetch Firestore profile
-        const userDocRef = doc(db, "users", authUser.uid)
-        const userDoc = await getDoc(userDocRef)
+    let unsubscribeUserDoc: (() => void) | null = null;
 
-        if (userDoc.exists()) {
-          // 3. Merge auth data and Firestore data
-          const fullUserProfile: AppUser = {
-            uid: authUser.uid,
-            email: authUser.email,
-            ...userDoc.data(),
-          } as AppUser
-          setUser(fullUserProfile)
-        } else {
-          // This can happen if profile creation fails after registration
-          console.warn("User exists in Auth, but not in Firestore.")
-          // Set a partial user object so the app knows the UID and email
-          setUser({ uid: authUser.uid, email: authUser.email } as AppUser)
-        }
-      } else {
-        setUser(null)
+    const unsubscribeAuth = onAuthStateChanged(auth, (authUser) => {
+      if (unsubscribeUserDoc) {
+        unsubscribeUserDoc();
+        unsubscribeUserDoc = null;
       }
-      setLoading(false)
-    })
 
-    return () => unsubscribe()
-  }, [])
+      if (authUser) {
+        setLoading(true);
+        const userDocRef = doc(db, "users", authUser.uid);
+
+        unsubscribeUserDoc = onSnapshot(
+          userDocRef,
+          (userDoc) => {
+            if (userDoc.exists()) {
+              const fullUserProfile: AppUser = {
+                uid: authUser.uid,
+                email: authUser.email,
+                ...userDoc.data(),
+              } as AppUser;
+              setUser(fullUserProfile);
+            } else {
+              console.warn("User exists in Auth, but not in Firestore.");
+              setUser({ uid: authUser.uid, email: authUser.email } as AppUser);
+            }
+            setLoading(false);
+            setInitialized(true);
+          },
+          (error) => {
+            console.error("Failed to subscribe to user profile:", error);
+            setUser({ uid: authUser.uid, email: authUser.email } as AppUser);
+            setLoading(false);
+            setInitialized(true);
+          }
+        );
+      } else {
+        setUser(null);
+        setLoading(false);
+        setInitialized(true);
+      }
+    });
+
+    return () => {
+      if (unsubscribeUserDoc) {
+        unsubscribeUserDoc();
+      }
+      unsubscribeAuth();
+    };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -102,20 +115,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       verifyPhoneCode,
     }),
     [user, loading]
-  )
+  );
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {initialized && children}
     </AuthContext.Provider>
-  )
-}
+  );
+};
 
-// Create a custom hook for easy access to the context
 export const useAuth = () => {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider")
+    throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context
-}
+  return context;
+};
