@@ -12,7 +12,7 @@ import {
   ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
-import { createUser } from "./services/users";
+import { createUser, createUserIfNotExists } from "./services/users";
 import { OwnerData, StudentData } from "@/types/user";
 
 export const signUpWithEmail = async (
@@ -120,11 +120,7 @@ export async function signInWithGoogleOwner(): Promise<{
         role: "owner",
       };
 
-      try {
-        await createUser(user.uid, ownerUser);
-      } catch (error) {
-        console.log("User document already exists: ", error);
-      }
+      await createUserIfNotExists(user.uid, ownerUser);
     }
 
     return { result, error: null };
@@ -176,13 +172,8 @@ export async function signInWithGoogle(): Promise<{
         },
       };
 
-      // Try to create user (will fail silently if already exists)
-      try {
-        await createUser(user.uid, studentUser);
-      } catch (error) {
-        // User document already exists, which is fine
-        console.log("User document already exists: ", error);
-      }
+      // Create user document only if it does not already exist
+      await createUserIfNotExists(user.uid, studentUser);
     }
 
     return { result, error: null };
@@ -239,11 +230,7 @@ export async function verifyPhoneCode(
         },
       };
 
-      try {
-        await createUser(user.uid, studentUser);
-      } catch (error) {
-        console.log("User document already exists: ", error);
-      }
+      await createUserIfNotExists(user.uid, studentUser);
     }
 
     return { result, error: null };

@@ -78,6 +78,32 @@ export async function createUser(
 }
 
 /**
+ * Creates a user document in Firestore only if it does not already exist.
+ * Returns true if a new document was created, false if it already existed.
+ */
+export async function createUserIfNotExists(
+  userId: string,
+  userData: Omit<UserBase, "createdAt">
+): Promise<boolean> {
+  try {
+    const userDocRef = doc(db, usersCollection, userId);
+    const docSnap = await getDoc(userDocRef);
+    if (docSnap.exists()) {
+      return false;
+    }
+
+    await setDoc(userDocRef, {
+      ...userData,
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch (error) {
+    console.error("Error ensuring user document exists:", error);
+    throw new Error("Failed to ensure user document.");
+  }
+}
+
+/**
  * Fetches a single user document from Firestore by their ID.
  * Returns null if the user is not found or if an error occurs.
  * @param userId - The ID of the user to fetch.
