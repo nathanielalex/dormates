@@ -1,4 +1,3 @@
-// src/components/owner-dashboard/ListingForm.tsx
 import { useEffect, useRef, useState } from "react";
 import { X, Plus } from "lucide-react";
 import { PropertyData } from "@/types/property";
@@ -15,77 +14,18 @@ import {
 import { Button } from "../ui/button";
 import { PutBlobResult } from "@vercel/blob";
 import Image from "next/image";
-
-// Helper to format Date/Timestamp to YYYY-MM-DD for date inputs
-const formatDateForInput = (date?: string | Date) => {
-  if (!date) {
-    // no date passed, use current date
-    return new Date().toISOString().split("T")[0];
-  }
-
-  const d = new Date(date);
-
-  if (isNaN(d.getTime())) {
-    // date is invalid, fallback to current date or empty string
-    return new Date().toISOString().split("T")[0];
-  }
-
-  return d.toISOString().split("T")[0];
-};
-
-// This represents the data structure managed by the form's state.
-// It matches the shape of data we need to submit.
-type ListingFormData = Omit<
-  PropertyData,
-  "id" | "createdAt" | "ownerId" | "ratings"
->;
-
-const coordinateInputPattern = /^\s*-?\d*(\.\d*)?\s*$/;
-
-const buildInitialFormData = (initialData?: PropertyData): ListingFormData => ({
-  title: initialData?.title || "",
-  description: initialData?.description || "",
-  address: {
-    street: initialData?.address?.street || "",
-    city: initialData?.address?.city || "",
-    postalCode: initialData?.address?.postalCode || "",
-  },
-  rent: {
-    amount: initialData?.rent?.amount || 0,
-    currency: initialData?.rent?.currency || "USD",
-    period: initialData?.rent?.period || "monthly",
-  },
-  propertyType: initialData?.propertyType || "Apartment",
-  totalRooms: initialData?.totalRooms || 1,
-  totalBathrooms: initialData?.totalBathrooms || 1,
-  size: initialData?.size || 0,
-  maxOccupancy: initialData?.maxOccupancy || 1,
-  amenities: initialData?.amenities || [],
-  photos: initialData?.photos || [],
-  leaseTerms: {
-    minDuration: initialData?.leaseTerms?.minDuration || 6,
-    moveInDate: initialData?.leaseTerms?.moveInDate || new Date(),
-    cancellationPolicy: initialData?.leaseTerms?.cancellationPolicy || "",
-    deposit: initialData?.leaseTerms?.deposit || 0,
-  },
-  rules: {
-    smokingAllowed: initialData?.rules?.smokingAllowed ?? false,
-    petsAllowed: initialData?.rules?.petsAllowed ?? false,
-  },
-  utilitiesIncluded: initialData?.utilitiesIncluded || [],
-  isAvailable: initialData?.isAvailable ?? true,
-  geoLocation: {
-    type: "Point",
-    coordinates: [
-      initialData?.geoLocation?.coordinates?.[0] ?? 0,
-      initialData?.geoLocation?.coordinates?.[1] ?? 0,
-    ] as [number, number],
-  },
-});
+import { toast } from "sonner";
+import {
+  buildInitialFormData,
+  COORDINATE_INPUT_PATTERN,
+  formatDateForInput,
+  ListingFormData,
+  validateListingSubmission,
+} from "@/lib/listingForm";
 
 interface ListingFormProps {
-  initialData?: PropertyData; // Changed from 'listing' for clarity
-  onSubmit: (data: ListingFormData) => void;
+  initialData?: PropertyData;
+  onSubmit: (data: ListingFormData) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -95,8 +35,10 @@ export function ListingForm({
   onCancel,
 }: ListingFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoUrlsRef = useRef<string[]>([]);
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const initialFormState = buildInitialFormData(initialData);
   const [formData, setFormData] = useState<ListingFormData>(initialFormState);
   const [longitudeInput, setLongitudeInput] = useState<string>(
@@ -110,6 +52,21 @@ export function ListingForm({
   const [newUtility, setNewUtility] = useState("");
 
   useEffect(() => {
+    photoUrlsRef.current = photoUrls;
+  }, [photoUrls]);
+
+  useEffect(() => {
+    return () => {
+      photoUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  useEffect(() => {
+    photoUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    photoUrlsRef.current = [];
+    setPhotoFiles([]);
+    setPhotoUrls([]);
+
     const nextState = buildInitialFormData(initialData);
     setFormData(nextState);
     setLongitudeInput(nextState.geoLocation.coordinates[0].toString());
@@ -117,7 +74,7 @@ export function ListingForm({
   }, [initialData]);
 
   const handleLatitudeChange = (rawValue: string) => {
-    if (rawValue === "" || coordinateInputPattern.test(rawValue)) {
+    if (rawValue === "" || COORDINATE_INPUT_PATTERN.test(rawValue)) {
       setLatitudeInput(rawValue);
 
       const parsed = Number.parseFloat(rawValue.trim());
@@ -134,7 +91,7 @@ export function ListingForm({
   };
 
   const handleLongitudeChange = (rawValue: string) => {
-    if (rawValue === "" || coordinateInputPattern.test(rawValue)) {
+    if (rawValue === "" || COORDINATE_INPUT_PATTERN.test(rawValue)) {
       setLongitudeInput(rawValue);
 
       const parsed = Number.parseFloat(rawValue.trim());
@@ -163,33 +120,44 @@ export function ListingForm({
     event.target.value = "";
   };
 
+  const handleRemoveExistingPhoto = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      photos: prev.photos.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleRemoveNewPhoto = (index: number) => {
+    const urlToRevoke = photoUrls[index];
+    if (urlToRevoke) {
+      URL.revokeObjectURL(urlToRevoke);
+    }
+    setPhotoFiles((prev) => prev.filter((_, i) => i !== index));
+    setPhotoUrls((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (photoFiles.length === 0) {
-      alert("Please upload at least one photo.");
+    const validation = validateListingSubmission({
+      existingPhotos: formData.photos,
+      newPhotoCount: photoFiles.length,
+      longitudeInput,
+      latitudeInput,
+    });
+
+    if (!validation.ok) {
+      toast.error(validation.error);
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const uploadedUrls: string[] = [];
 
-      const parsedLongitude = Number.parseFloat(longitudeInput.trim());
-      const parsedLatitude = Number.parseFloat(latitudeInput.trim());
-
-      if (!Number.isFinite(parsedLongitude) || parsedLongitude < -180 || parsedLongitude > 180) {
-        alert("Please enter a valid longitude between -180 and 180.");
-        return;
-      }
-
-      if (!Number.isFinite(parsedLatitude) || parsedLatitude < -90 || parsedLatitude > 90) {
-        alert("Please enter a valid latitude between -90 and 90.");
-        return;
-      }
-
       for (const file of photoFiles) {
         const response = await fetch(
-          `/api/image/upload?filename=${file.name}`,
+          `/api/image/upload?filename=${encodeURIComponent(file.name)}`,
           {
             method: "POST",
             body: file,
@@ -204,26 +172,32 @@ export function ListingForm({
         uploadedUrls.push(newBlob.url);
       }
 
-      const updatedFormData = {
+      const updatedFormData: ListingFormData = {
         ...formData,
         geoLocation: {
           ...formData.geoLocation,
-          coordinates: [parsedLongitude, parsedLatitude] as [number, number],
+          coordinates: validation.coordinates,
         },
         photos: [...formData.photos, ...uploadedUrls],
       };
 
       setFormData(updatedFormData);
-      setLongitudeInput(parsedLongitude.toString());
-      setLatitudeInput(parsedLatitude.toString());
-      onSubmit(updatedFormData); // pass the updated object
+      setLongitudeInput(validation.coordinates[0].toString());
+      setLatitudeInput(validation.coordinates[1].toString());
+      photoUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      photoUrlsRef.current = [];
+      setPhotoFiles([]);
+      setPhotoUrls([]);
+
+      await onSubmit(updatedFormData);
     } catch (error) {
       console.error("Upload error:", error);
-      alert("Failed to upload one or more photos.");
+      toast.error("Failed to upload one or more photos.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // Generic handler for adding items to an array in formData
   const handleAddItem = (
     item: string,
     listName: "amenities" | "utilitiesIncluded"
@@ -238,7 +212,6 @@ export function ListingForm({
     return false;
   };
 
-  // Generic handler for removing items
   const handleRemoveItem = (
     itemToRemove: string,
     listName: "amenities" | "utilitiesIncluded"
@@ -256,7 +229,6 @@ export function ListingForm({
       </h2>
 
       <form onSubmit={handleSubmit} className="space-y-8">
-        {/* === Basic Information === */}
         <div className="space-y-4 border-b pb-6">
           <h3 className="text-lg font-medium text-primary">
             Basic Information
@@ -292,7 +264,6 @@ export function ListingForm({
           </div>
         </div>
 
-        {/* === Address === */}
         <div className="space-y-4 border-b pb-6">
           <h3 className="text-lg font-medium text-primary">Address</h3>
           <div>
@@ -351,7 +322,6 @@ export function ListingForm({
           </div>
         </div>
 
-        {/* === Property & Rent Details === */}
         <div className="space-y-4 border-b pb-6">
           <h3 className="text-lg font-medium text-primary">
             Property & Rent Details
@@ -511,7 +481,6 @@ export function ListingForm({
           </div>
         </div>
 
-        {/* === Lease Terms === */}
         <div className="space-y-4 border-b pb-6">
           <h3 className="text-lg font-medium text-primary">Lease Terms</h3>
           <div className="grid gap-4 md:grid-cols-3">
@@ -558,7 +527,6 @@ export function ListingForm({
               />
             </div>
             <div>
-              {/* to do: change this to shadcn */}
               <Label className="block text-sm font-medium mb-2">
                 Move-in Date *
               </Label>
@@ -570,7 +538,7 @@ export function ListingForm({
                     ...p,
                     leaseTerms: {
                       ...p.leaseTerms,
-                      moveInDate: new Date(e.target.value), // convert string to Timestamp
+                      moveInDate: new Date(e.target.value),
                     },
                   }))
                 }
@@ -600,9 +568,7 @@ export function ListingForm({
           </div>
         </div>
 
-        {/* === Features & Rules === */}
         <div className="grid gap-8 md:grid-cols-2 border-b pb-6">
-          {/* Amenities */}
           <div className="space-y-4">
             <h3 className="text-lg font-medium text-primary">Amenities</h3>
             <div className="flex gap-2">
@@ -648,7 +614,6 @@ export function ListingForm({
             )}
           </div>
 
-          {/* Utilities Included */}
           <div className="space-y-4">
             <h3 className="text-lg font-medium text-primary">
               Utilities Included
@@ -699,12 +664,10 @@ export function ListingForm({
             )}
           </div>
 
-          {/* House Rules */}
           <div className="space-y-3 col-span-1 md:col-span-2">
             <h3 className="text-lg font-medium text-primary">House Rules</h3>
             <div className="flex items-center gap-6">
               <Label className="flex items-center gap-2 cursor-pointer">
-                {/* to do: change to shadcn */}
                 <Input
                   type="checkbox"
                   checked={formData.rules.petsAllowed}
@@ -719,7 +682,6 @@ export function ListingForm({
                 <span>Pets Allowed</span>
               </Label>
               <Label className="flex items-center gap-2 cursor-pointer">
-                {/* to do: change to shadcn */}
                 <Input
                   type="checkbox"
                   checked={formData.rules.smokingAllowed}
@@ -740,8 +702,8 @@ export function ListingForm({
         <div className="space-y-4 border-b pb-6">
           <h3 className="text-lg font-medium text-primary">Property Photos</h3>
           <p className="text-sm text-muted-foreground">
-            Add URLs of your property photos. The first image will be used as
-            the primary photo.
+            Upload photos of your property. The first image will be used as the
+            primary photo.
           </p>
           <div className="flex gap-2">
             <input
@@ -749,7 +711,7 @@ export function ListingForm({
               ref={fileInputRef}
               onChange={handleFileChange}
               accept="image/*"
-              multiple // <-- This is the key change
+              multiple
               className="hidden"
             />
             <Button
@@ -760,28 +722,61 @@ export function ListingForm({
               Add Photo
             </Button>
           </div>
-          <div className="flex flex-wrap gap-4 mt-4">
-            {photoUrls.map((url, index) => (
-              <div
-                key={index}
-                className="relative aspect-video rounded-lg overflow-hidden border max-w-xs"
-              >
-                <Image
-                  src={url}
-                  alt={`Property photo ${index + 1}`}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
+          {(formData.photos.length > 0 || photoUrls.length > 0) && (
+            <div className="flex flex-wrap gap-4 mt-4">
+              {formData.photos.map((url, index) => (
+                <div
+                  key={`existing-${url}-${index}`}
+                  className="relative w-44 aspect-video rounded-lg overflow-hidden border"
+                >
+                  <Image
+                    src={url}
+                    alt={`Property photo ${index + 1}`}
+                    fill
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    onClick={() => handleRemoveExistingPhoto(index)}
+                    className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white hover:bg-black/80 transition-colors"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {photoUrls.map((url, index) => (
+                <div
+                  key={`new-${url}`}
+                  className="relative w-44 aspect-video rounded-lg overflow-hidden border"
+                >
+                  <Image
+                    src={url}
+                    alt={`New property photo ${index + 1}`}
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    onClick={() => handleRemoveNewPhoto(index)}
+                    className="absolute top-1.5 right-1.5 rounded-full bg-black/60 p-1 text-white hover:bg-black/80 transition-colors"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 border-b pb-6">
-          <h3 className="text-lg font-medium text-primary">Property Photos</h3>
+          <h3 className="text-lg font-medium text-primary">
+            Location Coordinates
+          </h3>
           <p className="text-sm text-muted-foreground">
-            Add URLs of your property photos. The first image will be used as
-            the primary photo.
+            Enter the geographic coordinates of your property for map display.
           </p>
           <div className="grid gap-4 md:grid-cols-3">
             <div>
@@ -813,7 +808,6 @@ export function ListingForm({
           </div>
         </div>
 
-        {/* === Status === */}
         <div className="flex items-center justify-between p-4 border rounded-lg bg-background">
           <div>
             <Label className="block font-medium">Listing Availability</Label>
@@ -836,17 +830,25 @@ export function ListingForm({
           </Label>
         </div>
 
-        {/* === Form Actions === */}
         <div className="flex gap-3 justify-end pt-4">
           <Button
             type="button"
             onClick={onCancel}
+            disabled={isSubmitting}
             className="btn-secondary px-6 py-2"
           >
             Cancel
           </Button>
-          <Button type="submit" className="btn-primary px-6 py-2">
-            {initialData ? "Update Listing" : "Create Listing"}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="btn-primary px-6 py-2"
+          >
+            {isSubmitting
+              ? "Saving..."
+              : initialData
+                ? "Update Listing"
+                : "Create Listing"}
           </Button>
         </div>
       </form>
