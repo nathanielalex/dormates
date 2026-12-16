@@ -5,6 +5,7 @@ import {
   GroupData,
   GroupMember,
   GroupMemberWithUser,
+  GroupPreferences,
   GroupWithMembers,
   GroupWithMembersAndProperty,
 } from "@/types/group";
@@ -135,12 +136,54 @@ export async function leaveGroup(
     // Decrement the member count and update status
     const groupData = groupDoc.data() as GroupData;
     transaction.update(groupDocRef, {
-      currentSize: groupData.currentSize - 1,
+      currentSize: Math.max(0, groupData.currentSize - 1),
       status: "forming", // A group is no longer full if someone leaves
     });
 
     // Remove the user from the members subcollection
     transaction.delete(memberDocRef);
+  });
+}
+
+/**
+ * Updates a group's description, maxSize, and preferences using a transaction.
+ */
+export async function updateGroup(
+  groupId: string,
+  updates: {
+    description: string;
+    maxSize: number;
+    preferences: GroupPreferences;
+  }
+): Promise<void> {
+  const groupDocRef = doc(db, "groups", groupId);
+
+  await runTransaction(db, async (transaction) => {
+    const groupDoc = await transaction.get(groupDocRef);
+    if (!groupDoc.exists()) {
+      throw new Error("Group does not exist!");
+    }
+
+    const groupData = groupDoc.data() as GroupData;
+    if (updates.maxSize < groupData.currentSize) {
+      throw new Error(
+        "Max group size cannot be smaller than current member count."
+      );
+    }
+
+    const status =
+      groupData.status === "applied"
+        ? "applied"
+        : groupData.currentSize >= updates.maxSize
+          ? "full"
+          : "forming";
+
+    transaction.update(groupDocRef, {
+      description: updates.description.trim(),
+      maxSize: updates.maxSize,
+      preferences: updates.preferences,
+      status,
+    });
   });
 }
 

@@ -26,13 +26,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    // Validate passwords match
     if (password !== confirmPassword) {
       setError("Passwords do not match");
       return;
     }
 
-    // Validate password length
     if (password.length < 6) {
       setError("Password must be at least 6 characters");
       return;
@@ -66,7 +64,6 @@ export default function RegisterPage() {
 
   return (
     <div className="w-full min-h-screen lg:grid lg:grid-cols-2 relative">
-      {/* Right Panel: Visual with house2.jpg */}
       <div className="hidden lg:block relative bg-muted overflow-hidden">
         <Image
           src="/house2.jpg"
@@ -75,14 +72,11 @@ export default function RegisterPage() {
           className="object-cover opacity-70"
           priority
         />
-        {/* Gradient overlay - subtle */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-primary/40 to-primary/30"></div>
 
-        {/* Decorative elements */}
         <div className="absolute top-10 right-10 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 left-10 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
 
-        {/* Content */}
         <div className="absolute inset-0 flex flex-col justify-between p-12 text-white">
           <Link
             href="/"
@@ -106,14 +100,11 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      {/* Left Panel: Form */}
       <div className="flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-muted/10 to-background relative overflow-hidden">
-        {/* Background decoration */}
         <div className="absolute top-20 right-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 left-10 w-80 h-80 bg-secondary/5 rounded-full blur-3xl"></div>
 
         <div className="mx-auto w-full max-w-md relative z-10">
-          {/* Mobile back button */}
           <Link
             href="/"
             className="lg:hidden flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 group"
@@ -122,7 +113,6 @@ export default function RegisterPage() {
             <span className="text-sm font-medium">Back to Home</span>
           </Link>
 
-          {/* Logo for mobile */}
           <div className="lg:hidden mb-8 text-center">
             <Link href="/" className="text-2xl font-bold text-primary">
               Dormates.
@@ -130,7 +120,6 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-5">
-            {/* Header */}
             <div className="space-y-1">
               <h1 className="text-2xl font-bold tracking-tight">
                 Create Account
@@ -140,9 +129,7 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              {/* Email Field */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium">
                   Email Address
@@ -161,7 +148,6 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Password Field */}
               <div className="space-y-1.5">
                 <Label htmlFor="password" className="text-xs font-medium">
                   Password
@@ -191,7 +177,6 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Confirm Password Field */}
               <div className="space-y-1.5">
                 <Label
                   htmlFor="confirmPassword"
@@ -224,7 +209,6 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Error Message */}
               {error && (
                 <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5">
                   <p className="text-destructive text-xs font-medium">
@@ -233,19 +217,6 @@ export default function RegisterPage() {
                 </div>
               )}
 
-              {/* Terms */}
-              <p className="text-[10px] text-muted-foreground">
-                By creating an account, you agree to our{" "}
-                <Link href="/terms" className="text-primary hover:underline">
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy" className="text-primary hover:underline">
-                  Privacy Policy
-                </Link>
-              </p>
-
-              {/* Submit Button */}
               <Button
                 type="submit"
                 className="w-full h-9 text-xs font-semibold"
@@ -262,7 +233,6 @@ export default function RegisterPage() {
               </Button>
             </form>
 
-            {/* Divider */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
@@ -274,7 +244,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Google Sign Up */}
             <Button
               variant="outline"
               type="button"

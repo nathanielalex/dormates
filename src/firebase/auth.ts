@@ -1,10 +1,9 @@
-// This function would live in a file like src/firebase/auth.ts
-
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithPhoneNumber,
+  sendPasswordResetEmail,
   RecaptchaVerifier,
   GoogleAuthProvider,
   signOut,
@@ -248,12 +247,18 @@ export const signOutUser = async () => {
   }
 };
 
-/*
-use the uid from Firebase Auth as the document ID in your users collection. 
-This creates a direct and efficient link between the authentication record and the database record.
+export async function sendPasswordReset(
+  email: string
+): Promise<{ error: Error | null }> {
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail) {
+    return { error: new Error("Please enter a valid email address.") };
+  }
 
-Create the user using a Firebase Auth function like createUserWithEmailAndPassword.
-If the authentication is successful, it returns a user object containing the new uid.
-
-Use that uid to immediately create a new document in your users collection, populating it with default information.
-*/
+  try {
+    await sendPasswordResetEmail(auth, trimmedEmail);
+    return { error: null };
+  } catch (error) {
+    return { error: error as Error };
+  }
+}

@@ -11,7 +11,6 @@ import {
   Bath,
   Ruler,
   Star,
-  Heart,
   ArrowLeft,
 } from "lucide-react";
 import Link from "next/link";
@@ -128,13 +127,6 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
               <MapPin className="w-4 h-4 mr-1" />
               <span>{property.address.street}</span>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="flex items-center gap-2 ml-auto sm:ml-0"
-            >
-              <Heart className="w-4 h-4" /> Save
-            </Button>
           </div>
         </div>
 

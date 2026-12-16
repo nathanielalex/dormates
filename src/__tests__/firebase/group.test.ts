@@ -17,6 +17,7 @@ import {
   createGroup,
   fetchGroupsByUserId,
   leaveGroup,
+  updateGroup,
 } from "@/firebase/services/group";
 import { getProperty } from "@/firebase/services/property";
 import { getUserById } from "@/firebase/services/users";
@@ -227,6 +228,93 @@ describe("firebase/services/group", () => {
       await expect(leaveGroup("missing-group", "user-2")).rejects.toThrow(
         "Group does not exist!"
       );
+    });
+  });
+
+  describe("updateGroup", () => {
+    it("updates fields and transitions forming -> full when maxSize equals currentSize", async () => {
+      const tx = makeTransactionMock(async () =>
+        makeDocSnap(true, { currentSize: 2, maxSize: 4, status: "forming" })
+      );
+
+      await updateGroup("group-1", {
+        description: "  Updated description  ",
+        maxSize: 2,
+        preferences: { gender: "Female", smoking: "No", pets: "Yes" },
+      });
+
+      expect(tx.update).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups/group-1" }),
+        {
+          description: "Updated description",
+          maxSize: 2,
+          preferences: { gender: "Female", smoking: "No", pets: "Yes" },
+          status: "full",
+        }
+      );
+    });
+
+    it("transitions full -> forming when maxSize increases above currentSize", async () => {
+      const tx = makeTransactionMock(async () =>
+        makeDocSnap(true, { currentSize: 2, maxSize: 2, status: "full" })
+      );
+
+      await updateGroup("group-1", {
+        description: "More room",
+        maxSize: 3,
+        preferences: { gender: "Any", smoking: "No", pets: "No" },
+      });
+
+      expect(tx.update).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups/group-1" }),
+        expect.objectContaining({ maxSize: 3, status: "forming" })
+      );
+    });
+
+    it("preserves applied status even when maxSize changes", async () => {
+      const tx = makeTransactionMock(async () =>
+        makeDocSnap(true, { currentSize: 2, maxSize: 2, status: "applied" })
+      );
+
+      await updateGroup("group-1", {
+        description: "Still applied",
+        maxSize: 4,
+        preferences: { gender: "Any", smoking: "No", pets: "No" },
+      });
+
+      expect(tx.update).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups/group-1" }),
+        expect.objectContaining({ maxSize: 4, status: "applied" })
+      );
+    });
+
+    it("rejects when group does not exist", async () => {
+      makeTransactionMock(async () => makeDocSnap(false));
+
+      await expect(
+        updateGroup("missing", {
+          description: "Desc",
+          maxSize: 2,
+          preferences: { gender: "Any", smoking: "No", pets: "No" },
+        })
+      ).rejects.toThrow("Group does not exist!");
+    });
+
+    it("rejects when maxSize is smaller than currentSize", async () => {
+      const tx = makeTransactionMock(async () =>
+        makeDocSnap(true, { currentSize: 3, maxSize: 4, status: "forming" })
+      );
+
+      await expect(
+        updateGroup("group-1", {
+          description: "Too small",
+          maxSize: 2,
+          preferences: { gender: "Any", smoking: "No", pets: "No" },
+        })
+      ).rejects.toThrow(
+        "Max group size cannot be smaller than current member count."
+      );
+      expect(tx.update).not.toHaveBeenCalled();
     });
   });
 

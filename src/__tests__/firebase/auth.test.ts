@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -9,6 +10,7 @@ import {
 } from "firebase/auth";
 import { getDoc, setDoc } from "firebase/firestore";
 import {
+  sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
   signInWithGoogleOwner,
@@ -44,6 +46,7 @@ vi.mock("firebase/auth", () => {
   class MockGoogleAuthProvider {}
   return {
     createUserWithEmailAndPassword: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
     signInWithEmailAndPassword: vi.fn(),
     signInWithPopup: vi.fn(),
     signInWithPhoneNumber: vi.fn(),
@@ -374,6 +377,37 @@ describe("firebase/auth", () => {
       await signOutUser();
 
       expect(signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("sendPasswordReset", () => {
+    it("trims email and calls Firebase sendPasswordResetEmail", async () => {
+      vi.mocked(sendPasswordResetEmail).mockResolvedValueOnce();
+
+      const res = await sendPasswordReset("  student@example.com  ");
+
+      expect(res).toEqual({ error: null });
+      expect(sendPasswordResetEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ __mock: "auth" }),
+        "student@example.com"
+      );
+    });
+
+    it("returns validation error without calling Firebase when email is empty or whitespace", async () => {
+      const res = await sendPasswordReset("   ");
+
+      expect(res.error).toBeInstanceOf(Error);
+      expect(res.error?.message).toBe("Please enter a valid email address.");
+      expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+    });
+
+    it("propagates Firebase sendPasswordResetEmail errors", async () => {
+      const resetErr = new Error("auth/user-not-found");
+      vi.mocked(sendPasswordResetEmail).mockRejectedValueOnce(resetErr);
+
+      const res = await sendPasswordReset("missing@example.com");
+
+      expect(res).toEqual({ error: resetErr });
     });
   });
 });

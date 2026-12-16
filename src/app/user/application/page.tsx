@@ -1,10 +1,9 @@
 "use client";
 
 import { NextPage } from "next";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 
-// Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,7 +22,6 @@ import {
   List,
   BedDouble,
   Bath,
-  Heart,
   ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
@@ -35,10 +33,14 @@ import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
+import {
+  type ApplicationSortOption,
+  filterAndSortProperties,
+} from "@/lib/search";
 
 const SavedListingsPage: NextPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortOption, setSortOption] = useState("savedAt-desc");
+  const [sortOption, setSortOption] = useState<ApplicationSortOption>("savedAt-desc");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
 
   const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
@@ -68,6 +70,11 @@ const SavedListingsPage: NextPage = () => {
 
     loadGroup(user.uid);
   }, [isAuthorized, user]);
+
+  const displayedProperties = useMemo(
+    () => filterAndSortProperties(properties, searchTerm, sortOption),
+    [properties, searchTerm, sortOption]
+  );
 
   if (!isAuthorized) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading property data..." />;
@@ -181,7 +188,7 @@ const SavedListingsPage: NextPage = () => {
   return (
     <div className="bg-muted/5 min-h-screen">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pt-24 pb-8">
         <Link href="/user/dashboard">
           <Button variant="ghost" size="sm" className="mb-4">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -207,7 +214,10 @@ const SavedListingsPage: NextPage = () => {
             />
           </div>
           <div className="flex gap-4 w-full md:w-auto">
-            <Select value={sortOption} onValueChange={setSortOption}>
+            <Select
+              value={sortOption}
+              onValueChange={(value) => setSortOption(value as ApplicationSortOption)}
+            >
               <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
@@ -217,7 +227,7 @@ const SavedListingsPage: NextPage = () => {
                 <SelectItem value="price-desc">Price: High to Low</SelectItem>
               </SelectContent>
             </Select>
-            <div>
+            <div className="flex gap-1">
               <Button
                 variant={layout === "grid" ? "default" : "outline"}
                 size="icon"
@@ -236,8 +246,23 @@ const SavedListingsPage: NextPage = () => {
           </div>
         </div>
 
-        {/* Listings Display */}
-        {properties.length > 0 ? (
+        {properties.length === 0 ? (
+          <div className="text-center py-20 bg-card rounded-lg border">
+            <Search className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold">
+              No Applications Yet
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You haven&apos;t applied to any listings yet. Start searching to find your
+              perfect place!
+            </p>
+            <Button asChild className="mt-6">
+              <Link href="/housing/search">
+                <Search className="mr-2 h-4 w-4" /> Start Searching
+              </Link>
+            </Button>
+          </div>
+        ) : displayedProperties.length > 0 ? (
           <div
             className={`${
               layout === "grid"
@@ -245,23 +270,25 @@ const SavedListingsPage: NextPage = () => {
                 : "space-y-4"
             }`}
           >
-            {properties.map((listing) => (
+            {displayedProperties.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
           </div>
         ) : (
-          // Empty State
           <div className="text-center py-20 bg-card rounded-lg border">
-            <Heart className="mx-auto h-12 w-12 text-muted-foreground" />
+            <Search className="mx-auto h-12 w-12 text-muted-foreground" />
             <h3 className="mt-4 text-lg font-semibold">
-              No Saved Listings Yet
+              No matching applications
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              You haven&apos;t saved any listings. Start searching to find your
-              perfect place!
+              No applied listings match &quot;{searchTerm.trim()}&quot;.
             </p>
-            <Button className="mt-6">
-              <Search className="mr-2 h-4 w-4" /> Start Searching
+            <Button
+              variant="outline"
+              className="mt-6"
+              onClick={() => setSearchTerm("")}
+            >
+              Clear Search
             </Button>
           </div>
         )}

@@ -4,18 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { TypewriterText } from "./TypewriterText";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { buildHousingSearchUrl } from "@/lib/search";
 
 export function HeroSection() {
   const [value, setValue] = useState("");
   const router = useRouter();
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && value.trim() !== "") {
-      router.push(`/housing/search`);
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(buildHousingSearchUrl(value));
   };
   
   return (
@@ -47,7 +46,10 @@ export function HeroSection() {
           Safe, affordable housing and roommate matching made simple for
           students
         </p>
-        <div className="mt-3 max-w-xl mx-auto flex flex-col sm:flex-row items-center gap-2 p-2 bg-card border rounded-full shadow-sm animate-fade-up animation-delay-300">
+        <form
+          onSubmit={handleSubmit}
+          className="mt-3 max-w-xl mx-auto flex flex-col sm:flex-row items-center gap-2 p-2 bg-card border rounded-full shadow-sm animate-fade-up animation-delay-300"
+        >
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3 top-1/2 rounded-full -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -56,16 +58,16 @@ export function HeroSection() {
               className="pl-9 h-10 text-sm w-full border-0 rounded-full bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              onKeyDown={handleKeyDown}
             />
           </div>
           <Button
+            type="submit"
             size="sm"
             className="w-full sm:w-auto h-10 text-xs rounded-full px-8"
           >
-            <Link href="/housing/search">Search</Link>
+            Search
           </Button>
-        </div>
+        </form>
       </div>
     </section>
   );

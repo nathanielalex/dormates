@@ -1,4 +1,3 @@
-// app/login/page.tsx
 "use client";
 
 import Link from "next/link";
@@ -84,34 +83,15 @@ export default function LoginPage() {
               Join thousands of students finding safe, affordable housing and
               compatible roommates near campus.
             </p>
-
-            {/* Stats
-            <div className="flex gap-8 pt-4">
-              <div>
-                <div className="text-3xl font-bold">10,000+</div>
-                <div className="text-sm text-white/80">Active Students</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold">5,000+</div>
-                <div className="text-sm text-white/80">Listings</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold">50+</div>
-                <div className="text-sm text-white/80">Universities</div>
-              </div>
-            </div> */}
           </div>
         </div>
       </div>
 
-      {/* Right Panel: Form */}
       <div className="flex items-center justify-center py-12 px-4 bg-gradient-to-br from-background via-muted/10 to-background relative overflow-hidden">
-        {/* Background decoration */}
         <div className="absolute top-20 right-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 left-10 w-80 h-80 bg-secondary/5 rounded-full blur-3xl"></div>
 
         <div className="mx-auto w-full max-w-md relative z-10">
-          {/* Mobile back button */}
           <Link
             href="/"
             className="lg:hidden flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 group"
@@ -120,7 +100,6 @@ export default function LoginPage() {
             <span className="text-sm font-medium">Back to Home</span>
           </Link>
 
-          {/* Logo for mobile */}
           <div className="lg:hidden mb-8 text-center">
             <Link href="/" className="text-2xl font-bold text-primary">
               Dormates.
@@ -128,7 +107,6 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-5">
-            {/* Header */}
             <div className="space-y-1">
               <h1 className="text-2xl font-bold tracking-tight">
                 Welcome Back
@@ -138,9 +116,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              {/* Email Field */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium">
                   Email Address
@@ -159,7 +135,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Password Field */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password" className="text-xs font-medium">
@@ -197,7 +172,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Error Message */}
               {error && (
                 <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-2.5">
                   <p className="text-destructive text-xs font-medium">
@@ -206,7 +180,6 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {/* Submit Button */}
               <Button
                 type="submit"
                 className="w-full h-9 text-xs font-semibold"
@@ -223,7 +196,6 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            {/* Divider */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
@@ -235,7 +207,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Google Login */}
             <Button
               variant="outline"
               type="button"
@@ -264,7 +235,6 @@ export default function LoginPage() {
               Continue with Google
             </Button>
 
-            {/* Sign Up Link */}
             <div className="text-center text-xs text-muted-foreground">
               Don&apos;t have an account?{" "}
               <Link

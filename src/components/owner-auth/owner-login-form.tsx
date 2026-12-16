@@ -91,7 +91,7 @@ export function OwnerLoginForm() {
             <Label htmlFor="owner-password" className="text-xs font-medium">
               Password
             </Label>
-            <Link href="/owners/forgot-password" className="text-[10px] text-primary hover:underline">
+            <Link href="/forgot-password?from=owner" className="text-[10px] text-primary hover:underline">
               Forgot password?
             </Link>
           </div>
@@ -129,7 +129,6 @@ export function OwnerLoginForm() {
         </Button>
       </form>
 
-      {/* Divider */}
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t" />
@@ -141,7 +140,6 @@ export function OwnerLoginForm() {
         </div>
       </div>
 
-      {/* Google Sign Up */}
       <Button
         variant="outline"
         type="button"
