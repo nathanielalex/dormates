@@ -18,7 +18,8 @@ import { ArrowLeft, Check } from "lucide-react";
 
 import Navigation from "@/components/ui/nav";
 import { createGroup } from "@/firebase/services/group";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
+import { Loading } from "@/components/Loading";
 import { GroupData } from "@/types/group";
 
 interface GroupPreferences {
@@ -44,13 +45,10 @@ export default function CreateListingPage({
   params: Promise<{ id: string }>;
 }) {
   const router = useRouter();
-  const auth = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const { id } = use(params);
 
-  // Inside your component, before the return statement:
-
   const handleSubmit = async () => {
-    // Basic validation example:
     if (!formData.maxSize || formData.maxSize < 1) {
       alert("Please select the total number of people living in the unit.");
       setStep(1);
@@ -66,20 +64,19 @@ export default function CreateListingPage({
       setStep(2);
       return;
     }
-    if (!auth.user) {
+    if (!user) {
       return;
     }
 
     const groupData: Omit<GroupData, "createdAt"> = {
       ...formData,
-      creatorId: auth.user?.uid,
+      creatorId: user.uid,
       propertyId: id,
       currentSize: formData.maxSize - formData.roommatesNeeded,
     };
     const newProperty = await createGroup(groupData);
     console.log(newProperty);
 
-    // For now, just log and alert success:
     console.log("Submitting listing:", groupData);
     alert("Listing published successfully!");
 
@@ -101,6 +98,10 @@ export default function CreateListingPage({
       pets: "No",
     },
   });
+
+  if (!isAuthorized) {
+    return <Loading message="Checking access..." />;
+  }
 
   const handleNext = () => setStep((prev) => Math.min(prev + 1, 2));
   const handleBack = () => setStep((prev) => Math.max(prev - 1, 1));

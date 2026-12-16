@@ -24,11 +24,12 @@ import {
   updateApplicationStatus,
 } from "@/firebase/services/application";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
 import { createChatRoom } from "@/firebase/services/chat";
 // Import both 'accept' and 'fetchGroupMembers'
 import { acceptApplicantIntoGroup, fetchGroupMembers } from "@/firebase/services/group";
 import Image from "next/image";
+import { DEFAULT_HOUSE_FALLBACK_IMAGE, getFallbackImageSrc } from "@/lib/images";
 import ErrorPageComponent from "@/components/Error";
 import Link from "next/link";
 
@@ -38,7 +39,7 @@ export default function ButtonMatchPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params); // 'id' here is the groupId
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const router = useRouter();
 
   const [applications, setApplications] = useState<ApplicationWithUser[]>([]);
@@ -85,6 +86,8 @@ export default function ButtonMatchPage({
 
 
   useEffect(() => {
+    if (!isAuthorized || !user) return;
+
     async function fetchData() {
       try {
         setLoading(true);
@@ -114,11 +117,11 @@ export default function ButtonMatchPage({
       }
     }
     fetchData();
-  }, [id]);
+  }, [id, isAuthorized, user]);
 
+  if (!isAuthorized || !user) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading applications..." />;
   if (error) return <ErrorPageComponent message={error} />;
-  if (!user) return <p>please log in</p>;
 
   const currentProfile = applications[currentIndex];
 
@@ -205,10 +208,10 @@ export default function ButtonMatchPage({
                 <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-56 md:h-64 rounded-lg">
                     <Image
-                      src={
-                        currentProfile.user.profilePictureUrl ||
-                        "/house-1.jpg"
-                      }
+                      src={getFallbackImageSrc(
+                        currentProfile.user.profilePictureUrl,
+                        DEFAULT_HOUSE_FALLBACK_IMAGE
+                      )}
                       alt={currentProfile.user.name}
                       fill
                       className="object-cover px-4"

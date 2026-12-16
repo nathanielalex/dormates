@@ -1,7 +1,5 @@
-// services/applicationService.ts
-
 import { Application, ApplicationData, ApplicationWithUser } from "@/types/application";
-import { db } from "../firebaseConfig"; // Adjust path to your firebase config
+import { db } from "../firebaseConfig";
 import {
   collection,
   doc,
@@ -55,7 +53,7 @@ export async function createApplication(
 export async function updateApplicationStatus(
   applicationId: string,
   status: "accepted" | "rejected",
-  // rejectionReason?: string
+  rejectionReason?: string
 ): Promise<void> {
   const appDocRef = doc(db, "applications", applicationId);
 
@@ -64,9 +62,9 @@ export async function updateApplicationStatus(
     reviewedAt: Timestamp.now(),
   };
 
-  // if (status === "rejected" && rejectionReason) {
-  //   updateData.rejectionReason = rejectionReason;
-  // }
+  if (status === "rejected" && rejectionReason) {
+    updateData.rejectionReason = rejectionReason;
+  }
 
   await updateDoc(appDocRef, updateData);
 }

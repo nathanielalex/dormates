@@ -1,4 +1,3 @@
-// app/profile/create-owner/page.tsx
 "use client"
 
 import React, { useState, useRef } from "react"
@@ -6,7 +5,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 // Context & Firebase
-import { useAuth } from "@/context/AuthContext"
+import { useAuthGuard } from "@/components/AuthGuard"
+import { Loading } from "@/components/Loading"
 import { updateUser } from "@/firebase/services/users"
 import { type OwnerData } from "@/types/user"
 
@@ -30,8 +30,7 @@ interface OwnerProfileFormData {
 
 export default function CreateOwnerProfilePage() {
   const router = useRouter()
-  const auth = useAuth()
-  const user = auth.user
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["owner"] })
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [formData, setFormData] = useState<OwnerProfileFormData>({
@@ -150,6 +149,10 @@ export default function CreateOwnerProfilePage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (!isAuthorized) {
+    return <Loading message="Checking access..." />
   }
 
   return (

@@ -194,7 +194,7 @@ export default function ButtonMatchPage() {
           </DialogHeader>
           <div className="flex items-center justify-center space-x-4 my-6">
             <Avatar className="h-24 w-24 border-4 border-white">
-              <AvatarImage src="/placeholder-my-avatar.jpg" className="object-cover" />
+              <AvatarImage src={undefined} className="object-cover" />
               <AvatarFallback>ME</AvatarFallback>
             </Avatar>
             <Avatar className="h-24 w-24 border-4 border-white">

@@ -3,13 +3,12 @@
 import { NextPage } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { getPropertyPrimaryImage } from "@/lib/images";
 import { useEffect, useState } from "react";
 
-// Context & Hooks
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
+import { Loading } from "@/components/Loading";
 
-// Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,39 +25,25 @@ import type { Property } from "@/types/property";
 import type { GroupWithMembersAndProperty } from "@/types/group";
 import type { ChatWithUsers } from "@/types/chat";
 
-// Firebase Services
 import { getAllProperties } from "@/firebase/services/property";
 import { fetchGroupsByUserId } from "@/firebase/services/group";
 import { fetchOldUserChats, fetchNewUserChats } from "@/firebase/services/chat";
 
 const UserDashboardPage: NextPage = () => {
-  const { user, loading } = useAuth();
-  const router = useRouter();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
 
-  // State for different data sections
   const [listings, setListings] = useState<Property[]>([]);
   const [groups, setGroups] = useState<GroupWithMembersAndProperty[]>([]);
   const [chats, setChats] = useState<ChatWithUsers[]>([]);
   const [newMatches, setNewMatches] = useState<ChatWithUsers[]>([]);
 
-  // Loading states
   const [listingsLoading, setListingsLoading] = useState(true);
   const [groupsLoading, setGroupsLoading] = useState(true);
   const [chatLoading, setChatLoading] = useState(true);
 
-  // Effect for authentication and redirection
   useEffect(() => {
-    if (!loading) {
-      if (!user) {
-        router.push("/login");
-      } else if (user.role === "owner") {
-        router.push("/dashboard/owner");
-      }
-    }
-  }, [user, loading, router]);
+    if (!isAuthorized) return;
 
-  // Effect for fetching property listings
-  useEffect(() => {
     const fetchListings = async () => {
       try {
         const allProperties = await getAllProperties();
@@ -87,24 +72,22 @@ const UserDashboardPage: NextPage = () => {
       }
     };
     fetchListings();
-  }, []);
+  }, [isAuthorized]);
 
-  // Effect for fetching user-specific data
   useEffect(() => {
-    if (!user?.uid) {
-      setGroupsLoading(false);
-      setChatLoading(false);
+    if (!isAuthorized || !user?.uid) {
       return;
     }
 
+    const uid = user.uid;
     const fetchUserData = async () => {
       try {
         setGroupsLoading(true);
         setChatLoading(true);
         const [userGroups, userChats, userNewMatches] = await Promise.all([
-          fetchGroupsByUserId(user.uid),
-          fetchOldUserChats(user.uid),
-          fetchNewUserChats(user.uid),
+          fetchGroupsByUserId(uid),
+          fetchOldUserChats(uid),
+          fetchNewUserChats(uid),
         ]);
         setGroups(userGroups);
         setChats(userChats);
@@ -118,15 +101,10 @@ const UserDashboardPage: NextPage = () => {
     };
 
     fetchUserData();
-  }, [user]);
+  }, [isAuthorized, user]);
 
-
-  if (loading || !user || user.role === "owner") {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+  if (!isAuthorized || !user) {
+    return <Loading message="Loading dashboard..." />;
   }
 
   const userName = user.name || user.email?.split("@")[0] || "User";
@@ -134,7 +112,7 @@ const UserDashboardPage: NextPage = () => {
     id: listing.id,
     title: listing.title,
     price: listing.rent?.amount,
-    imageUrl: listing.photos?.[0] || "/placeholder-1.jpg",
+    imageUrl: getPropertyPrimaryImage(listing.photos),
     rentPeriod: listing.rent?.period ?? "month",
     city: listing.address?.city,
   }));
@@ -142,11 +120,7 @@ const UserDashboardPage: NextPage = () => {
   return (
     <div className="bg-muted/5 min-h-screen">
       <Navigation />
-      
-      {/* FIX: Used specific padding classes instead of 'lg:p-8'.
-         'pt-24' adds space on mobile, 'lg:pt-28' adds more space on desktop.
-         This ensures the content clears the fixed navbar.
-      */}
+
       <main className="container mx-auto px-4 pb-8 pt-24 md:px-6 lg:px-8 lg:pt-28">
         <div className="mb-6">
           <h1 className="text-3xl font-bold">Welcome back, {userName}!</h1>
@@ -333,9 +307,7 @@ const UserDashboardPage: NextPage = () => {
                         className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative"
                       >
                         <Image
-                          src={
-                            group.property.photos?.[0] || "/placeholder-1.jpg"
-                          }
+                          src={getPropertyPrimaryImage(group.property.photos)}
                           alt={group.property.title || "Property"}
                           width={100}
                           height={100}

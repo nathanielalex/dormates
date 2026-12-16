@@ -1,4 +1,3 @@
-// src/app/page.tsx
 "use client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -7,40 +6,11 @@ import { MapPin, MessageSquare, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { HeroSection } from "@/components/HeroSection";
 import React from "react";
-// import { useAuth } from "@/context/AuthContext";
-// import { useRouter } from "next/navigation";
-import Navigation from "@/components/ui/nav"; // Ensure using the new nav
+import Navigation from "@/components/ui/nav";
 
 export default function HomePage() {
-  // const auth = useAuth();
-  // const router = useRouter();
-  
-  // Smooth scroll handler
-  // const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-  //   e.preventDefault();
-  //   const targetId = e.currentTarget.href.split("#")[1];
-  //   const targetElement = document.getElementById(targetId);
-
-  //   if (targetElement) {
-  //     targetElement.scrollIntoView({
-  //       behavior: "smooth",
-  //       block: "start",
-  //     });
-  //   }
-  // };
-
-  // const handleDashboardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-  //   e.preventDefault();
-  //   if (auth.user?.role == "student") {
-  //     router.push("/user/dashboard") 
-  //   } else if (auth.user?.role == "owner") {
-  //     router.push("/owner/dashboard")
-  //   }
-  // }
-
   return (
     <div className="bg-background text-foreground min-h-screen overflow-x-hidden">
-      {/* Replaced header with the separate Navigation component for consistency */}
       <Navigation />
 
       <main>
@@ -267,15 +237,21 @@ export default function HomePage() {
           <p className="text-xs text-muted-foreground text-center md:text-left">
             &copy; 2025 Dormates. All rights reserved.
           </p>
-          <div className="flex gap-6 md:gap-8 justify-center">
-            {["About", "Contact", "Privacy", "Terms"].map((item) => (
-               <Link
-                 key={item}
-                 href="#"
-                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-               >
-                 {item}
-               </Link>
+          <div className="flex flex-wrap gap-6 md:gap-8 justify-center">
+            {[
+              { href: "/#features", label: "Features" },
+              { href: "/#how-it-works", label: "How It Works" },
+              { href: "/#testimonials", label: "Stories" },
+              { href: "/housing/search", label: "Find Housing" },
+              { href: "/owner/login", label: "For Owners" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {item.label}
+              </Link>
             ))}
           </div>
         </div>

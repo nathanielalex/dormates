@@ -1,10 +1,9 @@
-// This function would live in a file like src/firebase/auth.ts
-
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithPhoneNumber,
+  sendPasswordResetEmail,
   RecaptchaVerifier,
   GoogleAuthProvider,
   signOut,
@@ -12,7 +11,7 @@ import {
   ConfirmationResult,
 } from "firebase/auth";
 import { auth } from "./firebaseConfig";
-import { createUser } from "./services/users";
+import { createUser, createUserIfNotExists } from "./services/users";
 import { OwnerData, StudentData } from "@/types/user";
 
 export const signUpWithEmail = async (
@@ -120,11 +119,7 @@ export async function signInWithGoogleOwner(): Promise<{
         role: "owner",
       };
 
-      try {
-        await createUser(user.uid, ownerUser);
-      } catch (error) {
-        console.log("User document already exists: ", error);
-      }
+      await createUserIfNotExists(user.uid, ownerUser);
     }
 
     return { result, error: null };
@@ -176,13 +171,8 @@ export async function signInWithGoogle(): Promise<{
         },
       };
 
-      // Try to create user (will fail silently if already exists)
-      try {
-        await createUser(user.uid, studentUser);
-      } catch (error) {
-        // User document already exists, which is fine
-        console.log("User document already exists: ", error);
-      }
+      // Create user document only if it does not already exist
+      await createUserIfNotExists(user.uid, studentUser);
     }
 
     return { result, error: null };
@@ -239,11 +229,7 @@ export async function verifyPhoneCode(
         },
       };
 
-      try {
-        await createUser(user.uid, studentUser);
-      } catch (error) {
-        console.log("User document already exists: ", error);
-      }
+      await createUserIfNotExists(user.uid, studentUser);
     }
 
     return { result, error: null };
@@ -261,12 +247,18 @@ export const signOutUser = async () => {
   }
 };
 
-/*
-use the uid from Firebase Auth as the document ID in your users collection. 
-This creates a direct and efficient link between the authentication record and the database record.
+export async function sendPasswordReset(
+  email: string
+): Promise<{ error: Error | null }> {
+  const trimmedEmail = email.trim();
+  if (!trimmedEmail) {
+    return { error: new Error("Please enter a valid email address.") };
+  }
 
-Create the user using a Firebase Auth function like createUserWithEmailAndPassword.
-If the authentication is successful, it returns a user object containing the new uid.
-
-Use that uid to immediately create a new document in your users collection, populating it with default information.
-*/
+  try {
+    await sendPasswordResetEmail(auth, trimmedEmail);
+    return { error: null };
+  } catch (error) {
+    return { error: error as Error };
+  }
+}

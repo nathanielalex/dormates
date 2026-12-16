@@ -19,7 +19,6 @@ import {
   User,
   Search,
   LayoutGrid as LayoutGridIcon,
-  // Menu,
 } from "lucide-react"
 import { useAuth } from "@/context/AuthContext"
 import { motion, AnimatePresence, Variants } from "framer-motion"
@@ -55,12 +54,14 @@ const linkVariants: Variants = {
 interface NavigationProps {
   showSearch?: boolean
   searchPlaceholder?: string
+  searchValue?: string
   onSearchChange?: (value: string) => void
 }
 
 export default function Navigation({
   showSearch = false,
   searchPlaceholder = "Search...",
+  searchValue,
   onSearchChange,
 }: NavigationProps) {
   const { user, signOut } = useAuth()
@@ -92,8 +93,8 @@ export default function Navigation({
 
   const navLinks = [
     { href: "/", label: "Home" },
-    { href: "#features", label: "Features" },
-    { href: "#how-it-works", label: "How It Works" },
+    { href: "/#features", label: "Features" },
+    { href: "/#how-it-works", label: "How It Works" },
     { href: "/housing/search", label: "Find Housing" },
   ]
 
@@ -118,6 +119,7 @@ export default function Navigation({
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={searchPlaceholder}
+                {...(searchValue !== undefined ? { value: searchValue } : {})}
                 className="pl-10 h-10 text-sm shadow-none border-muted bg-muted/20 focus:bg-background focus:border-primary/50 rounded-full transition-all"
                 onChange={(e) => onSearchChange?.(e.target.value)}
               />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -28,6 +29,8 @@ import Link from "next/link";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 import Image from "next/image";
+import { getPropertyPrimaryImage } from "@/lib/images";
+import { Loading } from "@/components/Loading";
 
 export type DormListing = {
   id: string;
@@ -36,28 +39,31 @@ export type DormListing = {
   coordinates: [number, number];
 };
 
-export default function SearchAndFilterPage() {
+function SearchAndFilterContent() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
+
   const [hoveredListingId, setHoveredListingId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [properties, setProperties] = useState<Property[]>([]);
-  const [filteredProperties, setFilteredProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Mobile view toggle (List vs Map)
   const [mobileViewMode, setMobileViewMode] = useState<"list" | "map">("list");
 
-  // Filter states
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const [priceBounds, setPriceBounds] = useState<[number, number]>([0, 10000]);
   const [propertyType, setPropertyType] = useState<string>("any");
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
 
   useEffect(() => {
+    setSearchQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
     const fetchData = async () => {
       try {
         const data = await getAllProperties();
         setProperties(data);
-        setFilteredProperties(data);
 
         if (data.length > 0) {
           const prices = data.map((p) => p.rent?.amount || 0);
@@ -75,13 +81,13 @@ export default function SearchAndFilterPage() {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (!properties.length) return;
+  const filteredProperties = useMemo(() => {
+    if (!properties.length) return [];
 
     let filtered = [...properties];
 
     if (searchQuery.trim()) {
-      const lower = searchQuery.toLowerCase();
+      const lower = searchQuery.trim().toLowerCase();
       filtered = filtered.filter(
         (p) =>
           p.title?.toLowerCase().includes(lower) ||
@@ -112,8 +118,15 @@ export default function SearchAndFilterPage() {
       });
     }
 
-    setFilteredProperties(filtered);
+    return filtered;
   }, [searchQuery, priceRange, propertyType, selectedAmenities, properties]);
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setPropertyType("any");
+    setSelectedAmenities([]);
+    setPriceRange(priceBounds);
+  };
 
   // Filter UI Component
   const FilterControls = ({ isMobile = false }) => {
@@ -189,12 +202,7 @@ export default function SearchAndFilterPage() {
           <Button
             className="h-9 px-4 text-xs ml-auto"
             variant="ghost"
-            onClick={() => {
-              setSearchQuery("");
-              setPropertyType("any");
-              setSelectedAmenities([]);
-              setPriceRange(priceBounds);
-            }}
+            onClick={resetFilters}
           >
             Reset
           </Button>
@@ -208,6 +216,7 @@ export default function SearchAndFilterPage() {
       <Navigation
         showSearch={true}
         searchPlaceholder="Search by University, City..."
+        searchValue={searchQuery}
         onSearchChange={setSearchQuery}
       />
 
@@ -256,11 +265,7 @@ export default function SearchAndFilterPage() {
                   <p>No homes found matching your filters.</p>
                   <Button 
                     variant="link" 
-                    onClick={() => {
-                      setPriceRange(priceBounds);
-                      setPropertyType("any");
-                      setSelectedAmenities([]);
-                    }}
+                    onClick={resetFilters}
                   >
                     Clear all filters
                   </Button>
@@ -276,7 +281,7 @@ export default function SearchAndFilterPage() {
                       <div className="flex gap-3 p-3">
                         <div className="relative h-28 w-32 shrink-0 overflow-hidden rounded-md bg-muted">
                           <Image
-                            src={property.photos?.[0] || "/placeholder.jpg"}
+                            src={getPropertyPrimaryImage(property.photos)}
                             alt={property.title}
                             fill
                             className="object-cover transition-transform group-hover:scale-105"
@@ -391,11 +396,7 @@ export default function SearchAndFilterPage() {
                  <Button 
                    variant="outline" 
                    className="flex-1 h-12"
-                   onClick={() => {
-                     setPriceRange(priceBounds);
-                     setPropertyType("any");
-                     setSelectedAmenities([]);
-                   }}
+                   onClick={resetFilters}
                  >
                    Reset
                  </Button>
@@ -410,5 +411,13 @@ export default function SearchAndFilterPage() {
         </Sheet>
       </div>
     </div>
+  );
+}
+
+export default function SearchAndFilterPage() {
+  return (
+    <Suspense fallback={<Loading message="Loading search..." />}>
+      <SearchAndFilterContent />
+    </Suspense>
   );
 }

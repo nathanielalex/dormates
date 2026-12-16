@@ -26,12 +26,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Save, Loader2, User as UserIcon, GraduationCap, Home, Sparkles, Building2 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
+import { getDashboardPathForRole } from "@/lib/authGuard";
+import { Loading } from "@/components/Loading";
 import { OwnerData, StudentData, UserAccount } from "@/types/user";
 import { Separator } from "@/components/ui/separator";
 
 const ProfilePage: NextPage = () => {
-  const { user: authUser } = useAuth();
+  const { user: authUser, isAuthorized } = useAuthGuard();
   const router = useRouter();
   const [userData, setUserData] = useState<UserAccount | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,8 +64,10 @@ const ProfilePage: NextPage = () => {
   const [contactNumber, setContactNumber] = useState("");
 
   useEffect(() => {
+    if (!isAuthorized || !authUser) return;
+
     const fetchUserData = async () => {
-      if (authUser) {
+      try {
         const data = await getUserById(authUser.uid);
         if (data) {
           setUserData(data);
@@ -81,20 +85,24 @@ const ProfilePage: NextPage = () => {
             setSmoking(studentData.lifestylePreferences.smoking || "No");
             setPets(studentData.lifestylePreferences.pets || "No");
             setQuietHours(studentData.lifestylePreferences.quietHours || "10 PM - 8 AM");
-            setProfilePictureUrl(studentData.profilePictureUrl || "")
+            setProfilePictureUrl(studentData.profilePictureUrl || "");
           } else if (data.role === "owner") {
             const ownerData = data as OwnerData;
             setCompanyName(ownerData.companyName || "");
             setContactNumber(ownerData.contactNumber || "");
-            setProfilePictureUrl(ownerData.profilePictureUrl || "")
+            setProfilePictureUrl(ownerData.profilePictureUrl || "");
           }
         }
+      } catch (err) {
+        console.error("Failed to load profile:", err);
+        toast.error("Failed to load profile");
+      } finally {
         setLoading(false);
       }
     };
 
     fetchUserData();
-  }, [authUser]);
+  }, [isAuthorized, authUser]);
 
   const handleSave = async () => {
     if (!authUser || !userData) return;
@@ -141,6 +149,10 @@ const ProfilePage: NextPage = () => {
     }
   };
 
+  if (!isAuthorized) {
+    return <Loading message="Checking access..." />;
+  }
+
   if (loading) {
     return (
       <div className="bg-muted/5 min-h-screen flex items-center justify-center">
@@ -166,7 +178,9 @@ const ProfilePage: NextPage = () => {
           <div className="flex gap-3 w-full md:w-auto">
             <Button
               variant="outline"
-              onClick={() => router.push("/user/dashboard")}
+              onClick={() =>
+                router.push(getDashboardPathForRole(userData?.role ?? authUser?.role))
+              }
               disabled={saving}
               className="flex-1 md:flex-none"
             >

@@ -1,10 +1,9 @@
 "use client";
 
 import { NextPage } from "next";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 
-// Shadcn UI & Lucide Icons
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,112 +22,40 @@ import {
   List,
   BedDouble,
   Bath,
-  Heart,
   ArrowLeft,
 } from "lucide-react";
 import Navigation from "@/components/ui/nav";
-import { useAuth } from "@/context/AuthContext";
+import { useAuthGuard } from "@/components/AuthGuard";
 import { Property } from "@/types/property";
 import { fetchPropertiesByApplicantId } from "@/firebase/services/application";
 import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 import Image from "next/image";
-
-// --- TYPE DEFINITION & MOCK DATA ---
-// interface SavedListing {
-//   id: number;
-//   title: string;
-//   address: string;
-//   price: number;
-//   bedrooms: number;
-//   bathrooms: number;
-//   imageUrl: string;
-//   savedAt: Date;
-// }
-
-// const mockSavedListings: SavedListing[] = [
-//   {
-//     id: 1,
-//     title: "Modern Downtown Loft",
-//     address: "123 University Ave, Los Angeles",
-//     price: 1200,
-//     bedrooms: 2,
-//     bathrooms: 2,
-//     imageUrl: "/placeholder-1.jpg",
-//     savedAt: new Date("2025-09-28"),
-//   },
-//   {
-//     id: 3,
-//     title: "Spacious 3-Bedroom Flat",
-//     address: "789 Student Way, Los Angeles",
-//     price: 950,
-//     bedrooms: 3,
-//     bathrooms: 2,
-//     imageUrl: "/placeholder-2.jpg",
-//     savedAt: new Date("2025-09-30"),
-//   },
-//   {
-//     id: 4,
-//     title: "Sunny Apartment with Balcony",
-//     address: "101 Dorm Row, Los Angeles",
-//     price: 1100,
-//     bedrooms: 2,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-3.jpg",
-//     savedAt: new Date("2025-09-25"),
-//   },
-//   {
-//     id: 2,
-//     title: "Cozy Campus-Side Studio",
-//     address: "456 College St, Los Angeles",
-//     price: 850,
-//     bedrooms: 1,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-4.jpg",
-//     savedAt: new Date("2025-10-01"),
-//   },
-//   {
-//     id: 5,
-//     title: "Arts District 2-Bedroom",
-//     address: "555 Gallery Ct, Los Angeles",
-//     price: 1350,
-//     bedrooms: 2,
-//     bathrooms: 1,
-//     imageUrl: "/placeholder-5.jpg",
-//     savedAt: new Date("2025-09-29"),
-//   },
-// ];
-
-// const user = {
-//   name: "Nathaniel",
-//   avatarUrl: "/placeholder-my-avatar.jpg",
-// };
+import { getPropertyPrimaryImage } from "@/lib/images";
+import {
+  type ApplicationSortOption,
+  filterAndSortProperties,
+} from "@/lib/search";
 
 const SavedListingsPage: NextPage = () => {
-
-  // const [listings, setListings] = useState(mockSavedListings);
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortOption, setSortOption] = useState("savedAt-desc");
+  const [sortOption, setSortOption] = useState<ApplicationSortOption>("savedAt-desc");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
 
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] });
   const [properties, setProperties] = useState<Property[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    async function loadGroup() {
-      if (!user) {
-        console.log("you must sign in first");
-        return;
-      }
+    if (!isAuthorized || !user) return;
 
+    async function loadGroup(uid: string) {
       try {
         setLoading(true);
-        const propertyData = await fetchPropertiesByApplicantId(user?.uid);
+        const propertyData = await fetchPropertiesByApplicantId(uid);
         setProperties(propertyData);
-        console.log(propertyData);
         setError(null);
       } catch (err) {
         const message = `Failed to fetch group: ${err}`;
@@ -141,36 +68,17 @@ const SavedListingsPage: NextPage = () => {
       }
     }
 
-    loadGroup();
-  }, [user]);
+    loadGroup(user.uid);
+  }, [isAuthorized, user]);
 
+  const displayedProperties = useMemo(
+    () => filterAndSortProperties(properties, searchTerm, sortOption),
+    [properties, searchTerm, sortOption]
+  );
+
+  if (!isAuthorized) return <Loading message="Checking access..." />;
   if (loading) return <Loading message="Loading property data..." />;
   if (error) return <ErrorPageComponent message={error} />;
-
-  // const filteredAndSortedListings = useMemo(() => {
-  //   return listings
-  //     .filter(
-  //       (listing) =>
-  //         listing.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //         listing.address.toLowerCase().includes(searchTerm.toLowerCase())
-  //     )
-  //     .sort((a, b) => {
-  //       switch (sortOption) {
-  //         case "price-asc":
-  //           return a.price - b.price;
-  //         case "price-desc":
-  //           return b.price - a.price;
-  //         case "savedAt-desc":
-  //           return b.savedAt.getTime() - a.savedAt.getTime();
-  //         default:
-  //           return 0;
-  //       }
-  //     });
-  // }, [listings, searchTerm, sortOption]);
-
-  // const removeListing = (id: number) => {
-  //   setListings((prev) => prev.filter((listing) => listing.id !== id));
-  // };
 
   const ListingCard = ({ listing }: { listing: Property }) => (
     <Card
@@ -182,7 +90,7 @@ const SavedListingsPage: NextPage = () => {
         <>
           <div className="relative h-48 overflow-hidden">
             <Image
-              src={listing.photos[0]}
+              src={getPropertyPrimaryImage(listing.photos)}
               alt={listing.title}
               fill
               className="object-cover"
@@ -222,14 +130,6 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              {/* <Button
-                variant="outline"
-                size="sm"
-                className="px-3"
-                onClick={() => removeListing(listing.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button> */}
             </div>
           </div>
         </>
@@ -238,7 +138,7 @@ const SavedListingsPage: NextPage = () => {
           {/* List Layout */}
           <div className="relative w-1/3 flex-shrink-0">
             <Image
-              src={listing.photos[0]}
+              src={getPropertyPrimaryImage(listing.photos)}
               alt={listing.title}
               fill
               className="object-cover"
@@ -278,14 +178,6 @@ const SavedListingsPage: NextPage = () => {
                   View Details
                 </Button>
               </Link>
-              {/* <Button
-                variant="outline"
-                size="sm"
-                className="px-3"
-                onClick={() => removeListing(listing.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button> */}
             </div>
           </div>
         </>
@@ -296,7 +188,7 @@ const SavedListingsPage: NextPage = () => {
   return (
     <div className="bg-muted/5 min-h-screen">
       <Navigation />
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 pt-24 pb-8">
         <Link href="/user/dashboard">
           <Button variant="ghost" size="sm" className="mb-4">
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -322,7 +214,10 @@ const SavedListingsPage: NextPage = () => {
             />
           </div>
           <div className="flex gap-4 w-full md:w-auto">
-            <Select value={sortOption} onValueChange={setSortOption}>
+            <Select
+              value={sortOption}
+              onValueChange={(value) => setSortOption(value as ApplicationSortOption)}
+            >
               <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
@@ -332,7 +227,7 @@ const SavedListingsPage: NextPage = () => {
                 <SelectItem value="price-desc">Price: High to Low</SelectItem>
               </SelectContent>
             </Select>
-            <div>
+            <div className="flex gap-1">
               <Button
                 variant={layout === "grid" ? "default" : "outline"}
                 size="icon"
@@ -351,8 +246,23 @@ const SavedListingsPage: NextPage = () => {
           </div>
         </div>
 
-        {/* Listings Display */}
-        {properties.length > 0 ? (
+        {properties.length === 0 ? (
+          <div className="text-center py-20 bg-card rounded-lg border">
+            <Search className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold">
+              No Applications Yet
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You haven&apos;t applied to any listings yet. Start searching to find your
+              perfect place!
+            </p>
+            <Button asChild className="mt-6">
+              <Link href="/housing/search">
+                <Search className="mr-2 h-4 w-4" /> Start Searching
+              </Link>
+            </Button>
+          </div>
+        ) : displayedProperties.length > 0 ? (
           <div
             className={`${
               layout === "grid"
@@ -360,23 +270,25 @@ const SavedListingsPage: NextPage = () => {
                 : "space-y-4"
             }`}
           >
-            {properties.map((listing) => (
+            {displayedProperties.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}
           </div>
         ) : (
-          // Empty State
           <div className="text-center py-20 bg-card rounded-lg border">
-            <Heart className="mx-auto h-12 w-12 text-muted-foreground" />
+            <Search className="mx-auto h-12 w-12 text-muted-foreground" />
             <h3 className="mt-4 text-lg font-semibold">
-              No Saved Listings Yet
+              No matching applications
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              You haven&apos;t saved any listings. Start searching to find your
-              perfect place!
+              No applied listings match &quot;{searchTerm.trim()}&quot;.
             </p>
-            <Button className="mt-6">
-              <Search className="mr-2 h-4 w-4" /> Start Searching
+            <Button
+              variant="outline"
+              className="mt-6"
+              onClick={() => setSearchTerm("")}
+            >
+              Clear Search
             </Button>
           </div>
         )}

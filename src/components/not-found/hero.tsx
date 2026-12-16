@@ -1,9 +1,14 @@
-export default function NotFoundHero({ src = "@/assets/not-found.jpg" }: { src?: string }) {
-  // If src fails to load, the second URL will be used automatically by the browser.
+import { DEFAULT_HOUSE_FALLBACK_IMAGE } from "@/lib/images"
+
+export default function NotFoundHero({
+  src = DEFAULT_HOUSE_FALLBACK_IMAGE,
+}: {
+  src?: string
+}) {
   const backgrounds =
-    src && src !== "/warm-botanical-shapes.jpg"
-      ? `url('${src}'), url('/warm-botanical-shapes.jpg')`
-      : `url('/warm-botanical-shapes.jpg')`
+    src && src !== DEFAULT_HOUSE_FALLBACK_IMAGE
+      ? `url('${src}'), url('${DEFAULT_HOUSE_FALLBACK_IMAGE}')`
+      : `url('${DEFAULT_HOUSE_FALLBACK_IMAGE}')`
 
   return (
     <div

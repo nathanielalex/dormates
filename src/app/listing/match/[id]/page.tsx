@@ -20,14 +20,15 @@ import Navigation from "@/components/ui/nav"
 import type { GroupMemberWithUser, GroupWithMembersAndProperty } from "@/types/group"
 import { fetchGroupAndMembersByPropertyId } from "@/firebase/services/group"
 import { getUserById } from "@/firebase/services/users"
-import { useAuth } from "@/context/AuthContext"
+import { useAuthGuard } from "@/components/AuthGuard"
 import { createApplication } from "@/firebase/services/application"
 import type { ApplicationData } from "@/types/application"
 import { Loading } from "@/components/Loading"
 
-import { cosineSimilarity } from "@/lib/cosine_sim"
+import { rankGroupsByCompatibility } from "@/lib/compatibility"
 import type { StudentData } from "@/types/user"
 import Image from "next/image"
+import { getAvatarImageSrc, getPropertyPrimaryImage } from "@/lib/images"
 import ErrorPageComponent from "@/components/Error"
 import Link from "next/link"
 
@@ -41,7 +42,7 @@ export default function ListingMatchPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = use(params)
-  const { user } = useAuth()
+  const { user, isAuthorized } = useAuthGuard({ allowedRoles: ["student"] })
   const router = useRouter()
 
   const [groups, setGroups] = useState<GroupWithSimilarity[]>([])
@@ -59,14 +60,12 @@ export default function ListingMatchPage({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-    // FIX: Removed 'any' cast. e.clientX is sufficient for pointer events.
     startXRef.current = e.clientX
     setIsDragging(true)
   }
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!isDragging || startXRef.current === null) return
-    // FIX: Removed 'any' cast. e.clientX is sufficient.
     const clientX = e.clientX
     setDragX(clientX - startXRef.current)
   }
@@ -91,18 +90,14 @@ export default function ListingMatchPage({
   }
 
   useEffect(() => {
-    async function loadGroups() {
+    if (!isAuthorized || !user) return
+
+    async function loadGroups(uid: string) {
       try {
         setLoading(true)
         const groupData = await fetchGroupAndMembersByPropertyId(id)
 
-        if (!user) {
-          setGroups(groupData)
-          setLoading(false)
-          return
-        }
-
-        const currentUserDoc = await getUserById(user.uid)
+        const currentUserDoc = await getUserById(uid)
         if (!currentUserDoc || currentUserDoc.role !== "student") {
           setGroups(groupData)
           setLoading(false)
@@ -110,47 +105,7 @@ export default function ListingMatchPage({
         }
 
         const currentUser = currentUserDoc as StudentData
-        const normalize = (val: number | null | undefined, min: number, max: number) => {
-          if (val === null || val === undefined || isNaN(val)) return 0.5
-          return (val - min) / (max - min)
-        }
-
-        const groupWithSimilarity: GroupWithSimilarity[] = groupData.map((group) => {
-          const memberSimilarities = group.members
-            .filter((m) => m.user.role === "student")
-            .map((m) => {
-              const member = m.user as StudentData
-              const userBudget = currentUser.housingPreferences?.maxBudget ?? 0
-              const memberBudget = member.housingPreferences?.maxBudget ?? 0
-              const userLease = currentUser.housingPreferences?.leaseDuration
-              const memberLease = member.housingPreferences?.leaseDuration
-              const userVec = [normalize(userBudget, 100, 10000), normalize(userLease, 1, 36)]
-              const memberVec = [normalize(memberBudget, 100, 10000), normalize(memberLease, 1, 36)]
-
-              const lifestyleKeys: (keyof StudentData["lifestylePreferences"])[] = ["smoking", "pets", "quietHours"]
-              const lifestyleMatches = lifestyleKeys.map((key) =>
-                currentUser.lifestylePreferences[key] === member.lifestylePreferences[key] ? 1 : 0
-              )
-
-              const combinedUserVec = [...userVec, ...lifestyleMatches]
-              const combinedMemberVec = [...memberVec, ...lifestyleMatches]
-              let sim = cosineSimilarity(combinedUserVec, combinedMemberVec)
-              sim = (sim + 1) / 2
-              return sim
-            })
-
-          const avgSimilarity =
-            memberSimilarities.length > 0
-              ? memberSimilarities.reduce((a, b) => a + b, 0) / memberSimilarities.length
-              : 0
-
-          return {
-            ...group,
-            similarityScore: avgSimilarity,
-          }
-        })
-
-        const sortedGroups = groupWithSimilarity.sort((a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0))
+        const sortedGroups = rankGroupsByCompatibility(currentUser, groupData)
         setGroups(sortedGroups)
         setError(null)
       } catch (err) {
@@ -162,8 +117,8 @@ export default function ListingMatchPage({
       }
     }
 
-    loadGroups()
-  }, [id, user])
+    loadGroups(user.uid)
+  }, [id, isAuthorized, user])
 
   const currentListing = groups[currentIndex]
 
@@ -203,6 +158,7 @@ export default function ListingMatchPage({
     setIsProfileOpen(true)
   }
 
+  if (!isAuthorized) return <Loading message="Checking access..." />
   if (loading) return <Loading message="Loading groups..." />
   if (error) return <ErrorPageComponent message={error} />
 
@@ -236,7 +192,7 @@ export default function ListingMatchPage({
                   <Card className="w-full overflow-hidden shadow-lg flex flex-col">
                     <div className="relative h-56 md:h-64 rounded-lg">
                       <Image
-                        src={currentListing.property.photos[0] || "/placeholder.svg"}
+                        src={getPropertyPrimaryImage(currentListing.property.photos)}
                         alt={currentListing.property.title}
                         fill
                         className="object-cover px-4"
@@ -293,7 +249,7 @@ export default function ListingMatchPage({
                                         onClick={() => viewProfile(roommate)}
                                       >
                                         <AvatarImage
-                                          src={roommate.user.profilePictureUrl || "/placeholder.svg"}
+                                          src={getAvatarImageSrc(roommate.user.profilePictureUrl)}
                                           alt={roommate.user.name}
                                         />
                                         <AvatarFallback>{roommate.user.name.charAt(0)}</AvatarFallback>
@@ -407,7 +363,7 @@ export default function ListingMatchPage({
                 <div className="flex items-center space-x-4">
                   <Avatar className="h-20 w-20">
                     <AvatarImage
-                      src={selectedProfile.user.profilePictureUrl || "/placeholder.svg"}
+                      src={getAvatarImageSrc(selectedProfile.user.profilePictureUrl)}
                       alt={selectedProfile.user.name}
                     />
                     <AvatarFallback>{selectedProfile.user.name.slice(0, 2)}</AvatarFallback>
