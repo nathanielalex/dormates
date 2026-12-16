@@ -28,6 +28,7 @@ import Link from "next/link";
 import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 import Image from "next/image";
+import { getPropertyPrimaryImage } from "@/lib/images";
 
 export type DormListing = {
   id: string;
@@ -276,7 +277,7 @@ export default function SearchAndFilterPage() {
                       <div className="flex gap-3 p-3">
                         <div className="relative h-28 w-32 shrink-0 overflow-hidden rounded-md bg-muted">
                           <Image
-                            src={property.photos?.[0] || "/placeholder.jpg"}
+                            src={getPropertyPrimaryImage(property.photos)}
                             alt={property.title}
                             fill
                             className="object-cover transition-transform group-hover:scale-105"

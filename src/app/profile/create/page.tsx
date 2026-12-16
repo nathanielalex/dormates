@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation"
 import { useAuthGuard } from "@/components/AuthGuard"
 import { Loading } from "@/components/Loading"
 import { toast } from "sonner"
+import { getAvatarImageSrc } from "@/lib/images"
 
 // --- FORM DATA STATE INTERFACE ---
 interface ProfileFormData {
@@ -289,7 +290,7 @@ export default function CreateProfilePage() {
           <CardContent className="space-y-6">
             <div className="flex flex-col items-center space-y-4">
               <Avatar className="h-24 w-24">
-                <AvatarImage src={formData.profilePictureUrl || "/placeholder.svg"} />
+                <AvatarImage src={getAvatarImageSrc(formData.profilePictureUrl)} />
                 <AvatarFallback>
                   <User className="h-10 w-10" />
                 </AvatarFallback>

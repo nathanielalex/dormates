@@ -29,6 +29,7 @@ import { createChatRoom } from "@/firebase/services/chat";
 // Import both 'accept' and 'fetchGroupMembers'
 import { acceptApplicantIntoGroup, fetchGroupMembers } from "@/firebase/services/group";
 import Image from "next/image";
+import { DEFAULT_HOUSE_FALLBACK_IMAGE, getFallbackImageSrc } from "@/lib/images";
 import ErrorPageComponent from "@/components/Error";
 import Link from "next/link";
 
@@ -207,10 +208,10 @@ export default function ButtonMatchPage({
                 <Card className="w-full h-[480px] overflow-hidden shadow-lg flex flex-col">
                   <div className="relative h-56 md:h-64 rounded-lg">
                     <Image
-                      src={
-                        currentProfile.user.profilePictureUrl ||
-                        "/house-1.jpg"
-                      }
+                      src={getFallbackImageSrc(
+                        currentProfile.user.profilePictureUrl,
+                        DEFAULT_HOUSE_FALLBACK_IMAGE
+                      )}
                       alt={currentProfile.user.name}
                       fill
                       className="object-cover px-4"

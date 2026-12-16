@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 import Image from "next/image";
+import { getPropertyPrimaryImage } from "@/lib/images";
 
 const SavedListingsPage: NextPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -82,7 +83,7 @@ const SavedListingsPage: NextPage = () => {
         <>
           <div className="relative h-48 overflow-hidden">
             <Image
-              src={listing.photos[0]}
+              src={getPropertyPrimaryImage(listing.photos)}
               alt={listing.title}
               fill
               className="object-cover"
@@ -130,7 +131,7 @@ const SavedListingsPage: NextPage = () => {
           {/* List Layout */}
           <div className="relative w-1/3 flex-shrink-0">
             <Image
-              src={listing.photos[0]}
+              src={getPropertyPrimaryImage(listing.photos)}
               alt={listing.title}
               fill
               className="object-cover"

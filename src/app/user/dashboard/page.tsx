@@ -3,6 +3,7 @@
 import { NextPage } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { getPropertyPrimaryImage } from "@/lib/images";
 import { useEffect, useState } from "react";
 
 import { useAuthGuard } from "@/components/AuthGuard";
@@ -111,7 +112,7 @@ const UserDashboardPage: NextPage = () => {
     id: listing.id,
     title: listing.title,
     price: listing.rent?.amount,
-    imageUrl: listing.photos?.[0] || "/placeholder-1.jpg",
+    imageUrl: getPropertyPrimaryImage(listing.photos),
     rentPeriod: listing.rent?.period ?? "month",
     city: listing.address?.city,
   }));
@@ -306,9 +307,7 @@ const UserDashboardPage: NextPage = () => {
                         className="flex items-start gap-3 p-3 rounded-lg border hover:border-primary/50 transition-colors cursor-pointer relative"
                       >
                         <Image
-                          src={
-                            group.property.photos?.[0] || "/placeholder-1.jpg"
-                          }
+                          src={getPropertyPrimaryImage(group.property.photos)}
                           alt={group.property.title || "Property"}
                           width={100}
                           height={100}

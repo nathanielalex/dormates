@@ -22,6 +22,7 @@ import { Rating } from "@/types/property";
 import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
 import SingleMapView from "@/components/SingleMapView";
 import Image from "next/image";
+import { getPropertyPrimaryImage, getPropertySecondaryImages } from "@/lib/images";
 import { useAuth } from "@/context/AuthContext";
 import { Loading } from "@/components/Loading";
 
@@ -138,32 +139,36 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Image Gallery */}
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
-          {/* Main Image - adjusted height for mobile */}
-          <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[260px] md:h-[400px] bg-muted">
-            <Image
-              src={property.photos[0]}
-              alt="Main listing image"
-              fill
-              className="object-cover hover:scale-105 transition-transform duration-500"
-              priority
-            />
-          </div>
-          {/* Secondary Images - adjusted height for mobile */}
-          {property.photos.slice(1, 4).map((img, index) => (
-            <div
-              key={index}
-              className="relative rounded-xl overflow-hidden h-[125px] md:h-[196px] bg-muted hidden sm:block last:block"
-            >
-              <Image
-                src={img}
-                alt={`Listing image ${index + 2}`}
-                fill
-                className="object-cover hover:scale-105 transition-transform duration-300"
-              />
+        {(() => {
+          const primaryPhoto = getPropertyPrimaryImage(property.photos);
+          const secondaryPhotos = getPropertySecondaryImages(property.photos, 3);
+          return (
+            <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+              <div className="col-span-2 row-span-2 relative rounded-xl overflow-hidden h-[260px] md:h-[400px] bg-muted">
+                <Image
+                  src={primaryPhoto}
+                  alt="Main listing image"
+                  fill
+                  className="object-cover hover:scale-105 transition-transform duration-500"
+                  priority
+                />
+              </div>
+              {secondaryPhotos.map((img, index) => (
+                <div
+                  key={index}
+                  className="relative rounded-xl overflow-hidden h-[125px] md:h-[196px] bg-muted hidden sm:block last:block"
+                >
+                  <Image
+                    src={img}
+                    alt={`Listing image ${index + 2}`}
+                    fill
+                    className="object-cover hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          );
+        })()}
 
         {/* Page Layout: Main Content + Sticky CTA */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">

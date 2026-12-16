@@ -28,6 +28,7 @@ import { Loading } from "@/components/Loading"
 import { rankGroupsByCompatibility } from "@/lib/compatibility"
 import type { StudentData } from "@/types/user"
 import Image from "next/image"
+import { getAvatarImageSrc, getPropertyPrimaryImage } from "@/lib/images"
 import ErrorPageComponent from "@/components/Error"
 import Link from "next/link"
 
@@ -191,7 +192,7 @@ export default function ListingMatchPage({
                   <Card className="w-full overflow-hidden shadow-lg flex flex-col">
                     <div className="relative h-56 md:h-64 rounded-lg">
                       <Image
-                        src={currentListing.property.photos[0] || "/placeholder.svg"}
+                        src={getPropertyPrimaryImage(currentListing.property.photos)}
                         alt={currentListing.property.title}
                         fill
                         className="object-cover px-4"
@@ -248,7 +249,7 @@ export default function ListingMatchPage({
                                         onClick={() => viewProfile(roommate)}
                                       >
                                         <AvatarImage
-                                          src={roommate.user.profilePictureUrl || "/placeholder.svg"}
+                                          src={getAvatarImageSrc(roommate.user.profilePictureUrl)}
                                           alt={roommate.user.name}
                                         />
                                         <AvatarFallback>{roommate.user.name.charAt(0)}</AvatarFallback>
@@ -362,7 +363,7 @@ export default function ListingMatchPage({
                 <div className="flex items-center space-x-4">
                   <Avatar className="h-20 w-20">
                     <AvatarImage
-                      src={selectedProfile.user.profilePictureUrl || "/placeholder.svg"}
+                      src={getAvatarImageSrc(selectedProfile.user.profilePictureUrl)}
                       alt={selectedProfile.user.name}
                     />
                     <AvatarFallback>{selectedProfile.user.name.slice(0, 2)}</AvatarFallback>
