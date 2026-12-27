@@ -20,7 +20,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SearchIcon } from "lucide-react";
 import Navigation from "@/components/ui/nav";
-import MapView from "@/components/MapView";
+import dynamic from "next/dynamic";
+
+const MapView = dynamic(() => import("@/components/MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+      Loading map...
+    </div>
+  ),
+});
 import type { Property } from "@/types/property";
 import type { GroupWithMembersAndProperty } from "@/types/group";
 import type { ChatWithUsers } from "@/types/chat";

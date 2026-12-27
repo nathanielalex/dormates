@@ -1,13 +1,17 @@
-// components/map-view.tsx
 "use client";
 
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
-import { DormListing } from "@/app/housing/search/page";
 import "leaflet/dist/leaflet.css";
 
+export type DormListing = {
+  id: string;
+  title: string;
+  price: number;
+  coordinates: [number, number];
+};
+
 // Fix for default icon issue with Webpack
-// delete (L.Icon.Default.prototype as any)._getIconUrl;
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: () => void })
   ._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -17,7 +21,8 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png",
 });
 
-// Custom icon for hovered state
+const defaultIcon = new L.Icon.Default();
+
 const highlightedIcon = new L.Icon({
   iconUrl:
     "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png",
@@ -35,7 +40,7 @@ interface MapViewProps {
 }
 
 const MapView = ({ listings, hoveredListingId }: MapViewProps) => {
-  const position: [number, number] = [-6.223166299619275, 106.6490108387047]; // Default to Los Angeles
+  const position: [number, number] = [-6.223166299619275, 106.6490108387047];
 
   return (
     <MapContainer
@@ -53,9 +58,7 @@ const MapView = ({ listings, hoveredListingId }: MapViewProps) => {
           key={listing.id}
           position={listing.coordinates}
           icon={
-            hoveredListingId === listing.id
-              ? highlightedIcon
-              : new L.Icon.Default()
+            hoveredListingId === listing.id ? highlightedIcon : defaultIcon
           }
         >
           <Popup>

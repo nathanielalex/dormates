@@ -19,7 +19,16 @@ import Navigation from "@/components/ui/nav";
 import { use, useEffect, useState } from "react";
 import { Rating } from "@/types/property";
 import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
-import SingleMapView from "@/components/SingleMapView";
+import dynamic from "next/dynamic";
+
+const SingleMapView = dynamic(() => import("@/components/SingleMapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+      Loading map...
+    </div>
+  ),
+});
 import Image from "next/image";
 import { getPropertyPrimaryImage, getPropertySecondaryImages } from "@/lib/images";
 import { useAuth } from "@/context/AuthContext";

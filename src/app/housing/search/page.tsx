@@ -23,7 +23,17 @@ import {
   SheetClose,
 } from "@/components/ui/sheet";
 import { ArrowLeft, SlidersHorizontal, Map as MapIcon, List as ListIcon } from "lucide-react";
-import MapView from "@/components/MapView";
+import dynamic from "next/dynamic";
+export type { DormListing } from "@/components/MapView";
+
+const MapView = dynamic(() => import("@/components/MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+      Loading map...
+    </div>
+  ),
+});
 import Navigation from "@/components/ui/nav";
 import Link from "next/link";
 import { getAllProperties } from "@/firebase/services/property";
@@ -31,13 +41,6 @@ import type { Property } from "@/types/property";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
 import { Loading } from "@/components/Loading";
-
-export type DormListing = {
-  id: string;
-  title: string;
-  price: number;
-  coordinates: [number, number];
-};
 
 function SearchAndFilterContent() {
   const searchParams = useSearchParams();
