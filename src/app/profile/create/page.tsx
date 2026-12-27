@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Check, ArrowLeft, User, GraduationCap, Home, Smile } from "lucide-react"
-import type { PutBlobResult } from "@vercel/blob"
+import { uploadImage } from "@/lib/uploadImage"
 import { updateUser } from "@/firebase/services/users"
 import { type StudentData } from "@/types/user"
 import { useRouter } from "next/navigation"
@@ -146,41 +146,8 @@ export default function CreateProfilePage() {
         return
       }
 
-      const file = formData.profilePicture;
-      const arrayBuffer = await file.arrayBuffer();
-
-      const response = await fetch(`/api/image/upload?filename=${file.name}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": file.type,
-        },
-        body: arrayBuffer,
-      });
-
-      const uploadResult = await response.json();
-
-      if (!response.ok) {
-        const message =
-          uploadResult &&
-          typeof uploadResult === "object" &&
-          "error" in uploadResult &&
-          typeof (uploadResult as { error?: unknown }).error === "string"
-            ? (uploadResult as { error: string }).error
-            : "Failed to upload profile photo."
-
-        throw new Error(message)
-      }
-
-      if (
-        !uploadResult ||
-        typeof uploadResult !== "object" ||
-        !("url" in uploadResult) ||
-        typeof (uploadResult as { url?: unknown }).url !== "string"
-      ) {
-        throw new Error("Unexpected response from image upload.")
-      }
-
-      updatedData.profilePictureUrl = (uploadResult as PutBlobResult).url
+      const { url } = await uploadImage(formData.profilePicture)
+      updatedData.profilePictureUrl = url
 
       if (!user) {
         setError("Please login first")
@@ -193,7 +160,11 @@ export default function CreateProfilePage() {
       setTimeout(() => router.push("/user/dashboard"), 2000)
     } catch (error) {
       console.error("Error submitting profile:", error)
-      setError("Failed to update profile. Please try again.")
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to update profile. Please try again."
+      )
     } finally {
       setLoading(false)
     }

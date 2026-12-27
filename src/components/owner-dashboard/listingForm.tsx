@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Button } from "../ui/button";
-import { PutBlobResult } from "@vercel/blob";
+import { uploadImage } from "@/lib/uploadImage";
 import Image from "next/image";
 import { toast } from "sonner";
 import {
@@ -156,19 +156,7 @@ export function ListingForm({
       const uploadedUrls: string[] = [];
 
       for (const file of photoFiles) {
-        const response = await fetch(
-          `/api/image/upload?filename=${encodeURIComponent(file.name)}`,
-          {
-            method: "POST",
-            body: file,
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(`Failed to upload ${file.name}`);
-        }
-
-        const newBlob = (await response.json()) as PutBlobResult;
+        const newBlob = await uploadImage(file);
         uploadedUrls.push(newBlob.url);
       }
 
@@ -192,7 +180,11 @@ export function ListingForm({
       await onSubmit(updatedFormData);
     } catch (error) {
       console.error("Upload error:", error);
-      toast.error("Failed to upload one or more photos.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to upload one or more photos."
+      );
     } finally {
       setIsSubmitting(false);
     }
