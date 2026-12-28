@@ -5,7 +5,6 @@ import { DashboardHeader } from "./dashboardHeader";
 import { DashboardStats } from "./dashboardStats";
 import { ListingsManager } from "./listingManager";
 import { ApplicationsManager } from "./applicationManager";
-import { OwnerDashboardStats } from "@/types";
 import { Application } from "@/types/application";
 import { Property } from "@/types/property";
 import { useAuth } from "@/context/AuthContext";
@@ -16,6 +15,7 @@ import {
 } from "@/firebase/services/application";
 import {
   ApplicationDecisionStatus,
+  OwnerDashboardStats,
   applyApplicationStatusUpdate,
   computeOwnerDashboardStats,
 } from "@/lib/ownerDashboard";

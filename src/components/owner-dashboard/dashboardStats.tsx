@@ -1,6 +1,6 @@
 // src/components/owner-dashboard/DashboardStats.tsx
 import { Home, FileText, Clock } from 'lucide-react';
-import { OwnerDashboardStats } from '@/types';
+import { OwnerDashboardStats } from '@/lib/ownerDashboard';
 
 interface DashboardStatsProps {
   stats: OwnerDashboardStats;

@@ -1,8 +1,14 @@
-import { OwnerDashboardStats } from "@/types";
 import { Application } from "@/types/application";
 import { Property } from "@/types/property";
 
 export type ApplicationDecisionStatus = "accepted" | "rejected";
+
+export interface OwnerDashboardStats {
+  totalListings: number;
+  activeListings: number;
+  totalApplications: number;
+  pendingApplications: number;
+}
 
 /**
  * Computes summary counts displayed on the owner dashboard from the owner's
