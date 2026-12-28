@@ -69,7 +69,7 @@ export default function CreateListingPage({
       return;
     }
 
-    const groupData: Omit<GroupData, "createdAt"> = {
+    const groupData: Omit<GroupData, "createdAt" | "memberIds"> = {
       ...formData,
       creatorId: user.uid,
       propertyId: id,

@@ -18,6 +18,7 @@ export interface GroupData {
   currentSize: number;
   description: string;
   status: "forming" | "full" | "applied";
+  memberIds: string[];
   createdAt: Timestamp;
   preferences: GroupPreferences;
 }
@@ -31,7 +32,7 @@ export interface Group extends GroupData {
 export interface GroupMember {
   userId: string;
   joinedAt: Timestamp;
-  applyConsent: boolean; //UPDATE
+  applyConsent: boolean;
 }
 
 export interface GroupMemberWithUser extends GroupMember {

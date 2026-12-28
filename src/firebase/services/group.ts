@@ -21,6 +21,8 @@ import {
   Timestamp,
   query,
   where,
+  arrayUnion,
+  arrayRemove,
 } from "firebase/firestore";
 import { getUserById } from "./users";
 import { getProperty } from "./property";
@@ -29,14 +31,15 @@ const groupsCollection = collection(db, "groups");
 
 /**
  * Creates a new roommate group and adds the creator as the first member.
- * @param groupData The initial data for the group. `currentSize` and `createdAt` will be set automatically.
+ * @param groupData The initial data for the group. `memberIds` and `createdAt` will be set automatically.
  * @returns A promise that resolves to the ID of the new group.
  */
 export async function createGroup(
-  groupData: Omit<GroupData, "createdAt">
+  groupData: Omit<GroupData, "createdAt" | "memberIds">
 ): Promise<string> {
   const newGroupData: GroupData = {
     ...groupData,
+    memberIds: [groupData.creatorId],
     createdAt: Timestamp.now(),
   };
 
@@ -53,7 +56,7 @@ export async function createGroup(
   );
   await setDoc(memberDocRef, {
     joinedAt: Timestamp.now(),
-    applyConsent: false, //UPDATE
+    applyConsent: false,
   });
 
   return groupDocRef.id;
@@ -138,6 +141,7 @@ export async function leaveGroup(
     transaction.update(groupDocRef, {
       currentSize: Math.max(0, groupData.currentSize - 1),
       status: "forming", // A group is no longer full if someone leaves
+      memberIds: arrayRemove(userId),
     });
 
     // Remove the user from the members subcollection
@@ -419,25 +423,18 @@ export async function fetchGroupAndMembersByCreatorId(
 export async function fetchGroupsByUserId(
   userId: string
 ): Promise<GroupWithMembersAndProperty[]> {
-  // Step 1: Get all groups
+  // Step 1: Query only groups that contain this userId in memberIds
   const groupsRef = collection(db, "groups");
-  const groupsSnapshot = await getDocs(groupsRef);
+  const q = query(groupsRef, where("memberIds", "array-contains", userId));
+  const groupsSnapshot = await getDocs(q);
 
-  // Step 2: Filter groups where the user is a member
+  // Step 2: Hydrate members and property info for each matching group
   const groupsWithMembersPromises = groupsSnapshot.docs.map(
     async (groupDoc) => {
       const groupData: Group = {
         id: groupDoc.id,
         ...(groupDoc.data() as GroupData),
       };
-
-      // Check if user is a member of this group
-      const memberDocRef = doc(db, "groups", groupDoc.id, "members", userId);
-      const memberDoc = await getDoc(memberDocRef);
-
-      if (!memberDoc.exists()) {
-        return null; // User is not a member of this group
-      }
 
       // Reference to members subcollection
       const membersRef = collection(db, "groups", groupDoc.id, "members");
@@ -449,7 +446,6 @@ export async function fetchGroupsByUserId(
       // Step 3: For each member, fetch user data
       const membersWithUserPromises = membersSnapshot.docs.map(
         async (memberDoc) => {
-          //update new field
           const data = memberDoc.data() as {
             joinedAt: Timestamp;
             applyConsent?: boolean; // may be missing in old docs
@@ -525,16 +521,14 @@ export async function acceptApplicantIntoGroup(
     transaction.update(groupDocRef, {
       currentSize: newSize,
       status: newStatus,
+      memberIds: arrayUnion(applicantId),
     });
 
     // 2. Add the new member document to the 'members' subcollection.
     // Firestore automatically creates the subcollection if it's the first member.
-    
-    //update
-    // transaction.set(memberDocRef, { joinedAt: Timestamp.now() });
     transaction.set(memberDocRef, {
       joinedAt: Timestamp.now(),
-      applyConsent: false, //update
+      applyConsent: false,
     });
   });
 }
