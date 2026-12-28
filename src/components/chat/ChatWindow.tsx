@@ -110,7 +110,7 @@ export default function ChatWindow({
       setNewMessage(""); // Clear input field
     } catch (err) {
       console.error("Failed to send message:", err);
-      alert("Error sending message.");
+      toast.error("Error sending message.");
     }
   };
 

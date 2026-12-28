@@ -21,6 +21,7 @@ import { createGroup } from "@/firebase/services/group";
 import { useAuthGuard } from "@/components/AuthGuard";
 import { Loading } from "@/components/Loading";
 import { GroupData } from "@/types/group";
+import { toast } from "sonner";
 
 interface GroupPreferences {
   gender: "Male" | "Female" | "Any";
@@ -50,17 +51,17 @@ export default function CreateListingPage({
 
   const handleSubmit = async () => {
     if (!formData.maxSize || formData.maxSize < 1) {
-      alert("Please select the total number of people living in the unit.");
+      toast.error("Please select the total number of people living in the unit.");
       setStep(1);
       return;
     }
     if (!formData.roommatesNeeded || formData.roommatesNeeded < 1) {
-      alert("Please select how many new roommates you are looking for.");
+      toast.error("Please select how many new roommates you are looking for.");
       setStep(1);
       return;
     }
     if (!formData.description.trim()) {
-      alert("Please provide a description about you or your group.");
+      toast.error("Please provide a description about you or your group.");
       setStep(2);
       return;
     }
@@ -74,13 +75,18 @@ export default function CreateListingPage({
       propertyId: id,
       currentSize: formData.maxSize - formData.roommatesNeeded,
     };
-    const newProperty = await createGroup(groupData);
-    console.log(newProperty);
+    try {
+      const newProperty = await createGroup(groupData);
+      console.log(newProperty);
 
-    console.log("Submitting listing:", groupData);
-    alert("Listing published successfully!");
+      console.log("Submitting listing:", groupData);
+      toast.success("Listing published successfully!");
 
-    router.push('/user/dashboard');
+      router.push('/user/dashboard');
+    } catch (error) {
+      console.error("Failed to publish listing:", error);
+      toast.error("Failed to publish listing. Please try again.");
+    }
   };
 
   const [step, setStep] = useState(1);
