@@ -240,7 +240,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
               {/* Adjusted height for mobile */}
               <div className="h-[250px] md:h-[400px] my-10 rounded-lg overflow-hidden border">
                 <SingleMapView 
-                  // Fix: Swap [long, lat] to [lat, long] for Leaflet
+                  // Swap GeoJSON [lng, lat] to Leaflet [lat, lng]
                   coordinates={[
                     property.geoLocation.coordinates[1], 
                     property.geoLocation.coordinates[0]
@@ -290,7 +290,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
       </main>
 
       {/* Mobile Sticky CTA Footer */}
-      {/* Fix: Increased z-index to z-[1001] to sit above Leaflet map controls */}
+      {/* z-[1001] sits above Leaflet map controls */}
       <div className="lg:hidden fixed bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm border-t p-4 z-[1001] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
         <div className="flex justify-between items-center gap-4">
           <div className="flex-1">

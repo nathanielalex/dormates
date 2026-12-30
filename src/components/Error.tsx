@@ -1,4 +1,3 @@
-// components/error-page.tsx
 "use client";
 
 import React from "react";
@@ -15,7 +14,7 @@ import {
 import { AlertTriangle, Home } from "lucide-react";
 
 interface ErrorPageProps {
-  message?: string; // Optional message prop with a default value for robustness
+  message?: string;
 }
 
 const ErrorPageComponent: React.FC<ErrorPageProps> = ({

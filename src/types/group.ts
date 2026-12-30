@@ -1,4 +1,3 @@
-// types/group.ts
 import { Timestamp } from "firebase/firestore";
 import { UserAccount } from "./user";
 import { Property } from "./property";

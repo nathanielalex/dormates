@@ -1,4 +1,3 @@
-// types/chat.ts
 import { Timestamp } from "firebase/firestore";
 import { UserAccount } from "./user";
 

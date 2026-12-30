@@ -1,5 +1,3 @@
-// src/types/index.ts
-
 import { Timestamp } from "firebase/firestore";
 
 export interface Address {
@@ -11,7 +9,7 @@ export interface Address {
 export interface Rent {
   amount: number;
   currency: string;
-  period: "monthly" | "yearly" | "weekly"; // Or just string
+  period: "monthly" | "yearly" | "weekly";
 }
 
 export interface LeaseTerms {

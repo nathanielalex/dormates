@@ -1,5 +1,5 @@
 import { UserAccount, UserBase } from "@/types/user";
-import { db } from "../firebaseConfig"; // Adjust the path to your firebaseConfig.ts
+import { db } from "../firebaseConfig";
 import {
   doc,
   getDoc,
@@ -8,49 +8,6 @@ import {
   deleteDoc,
   serverTimestamp,
 } from "firebase/firestore";
-
-// --- TYPE DEFINITIONS ---
-// (Interfaces remain the same as before)
-
-// export interface HousingPreferences {
-//   maxBudget: number;
-//   leaseDuration: number; // in months
-//   roomType: string;
-// }
-
-// export interface LifestylePreferences {
-//   smoking: string;
-//   pets: string;
-//   quietHours: string; // e.g., "10 PM - 8 AM"
-// }
-
-// interface BaseUser {
-//   id: string;
-//   email: string;
-//   name: string;
-//   createdAt: Timestamp;
-//   profilePictureUrl?: string;
-// }
-
-// export interface StudentUser extends BaseUser {
-//   role: "student";
-//   university: string;
-//   major: string;
-//   hometown: string;
-//   bio?: string;
-//   housingPreferences: HousingPreferences;
-//   lifestylePreferences: LifestylePreferences;
-// }
-
-// export interface OwnerUser extends BaseUser {
-//   role: "owner";
-//   companyName?: string;
-//   contactNumber: string;
-// }
-
-// export type User = StudentUser | OwnerUser;
-
-// --- FIRESTORE SERVICE FUNCTIONS ---
 
 const usersCollection = "users";
 
@@ -66,7 +23,6 @@ export async function createUser(
 ): Promise<void> {
   try {
     const userDocRef = doc(db, usersCollection, userId);
-    console.log(userDocRef);
     await setDoc(userDocRef, {
       ...userData,
       createdAt: serverTimestamp(),
@@ -120,7 +76,6 @@ export async function getUserById(userId: string): Promise<UserAccount | null> {
         ...docSnap.data(),
       } as UserAccount;
     } else {
-      console.log("No such user document!");
       return null;
     }
   } catch (error) {
@@ -163,8 +118,6 @@ export async function deleteUser(userId: string): Promise<void> {
     throw new Error("Failed to delete user.");
   }
 }
-
-// --- SUBCOLLECTION FUNCTIONS ('likes') ---
 
 /**
  * Creates a "like" relationship from one user to another.

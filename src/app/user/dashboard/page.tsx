@@ -65,8 +65,7 @@ const UserDashboardPage: NextPage = () => {
             if (typeof value === "object" && "toDate" in value) {
               try {
                 return (value as { toDate: () => Date }).toDate().getTime();
-              } catch (error) {
-                console.log(error)
+              } catch {
                 return 0;
               }
             }

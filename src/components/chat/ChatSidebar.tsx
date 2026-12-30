@@ -17,8 +17,6 @@ import { toast } from "sonner";
 import ErrorPageComponent from "../Error";
 
 interface ChatSidebarProps {
-  // activeChats: Chat[];
-  // newMatches: Match[];
   activeChatId: string | null;
   onSelectChat: (chatId: string) => void;
   setIsFirstChat: Dispatch<SetStateAction<boolean>>;
@@ -39,7 +37,6 @@ export default function ChatSidebar({
 
   useEffect(() => {
     if (!user) {
-      console.log("please sign in first");
       return;
     }
 

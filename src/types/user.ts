@@ -1,4 +1,3 @@
-// types/user.ts
 import { Timestamp } from "firebase/firestore";
 
 // Base interface with fields common to all users

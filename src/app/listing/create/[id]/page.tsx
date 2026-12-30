@@ -76,10 +76,7 @@ export default function CreateListingPage({
       currentSize: formData.maxSize - formData.roommatesNeeded,
     };
     try {
-      const newProperty = await createGroup(groupData);
-      console.log(newProperty);
-
-      console.log("Submitting listing:", groupData);
+      await createGroup(groupData);
       toast.success("Listing published successfully!");
 
       router.push('/user/dashboard');
