@@ -19,9 +19,19 @@ import Navigation from "@/components/ui/nav";
 import { use, useEffect, useState } from "react";
 import { Rating } from "@/types/property";
 import { getPropertyWithOwner, PropertyWithOwner } from "@/firebase/services/property";
-import SingleMapView from "@/components/SingleMapView";
+import dynamic from "next/dynamic";
+
+const SingleMapView = dynamic(() => import("@/components/SingleMapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+      Loading map...
+    </div>
+  ),
+});
 import Image from "next/image";
 import { getPropertyPrimaryImage, getPropertySecondaryImages } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { useAuth } from "@/context/AuthContext";
 import { Loading } from "@/components/Loading";
 
@@ -180,7 +190,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                     <Bath className="w-5 h-5" /> {property.totalBathrooms} baths
                   </span>
                   <span className="flex items-center gap-2">
-                    <Ruler className="w-5 h-5" /> {property.size} sqft
+                    <Ruler className="w-5 h-5" /> {property.size} sqm
                   </span>
                 </div>
               </div>
@@ -230,7 +240,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
               {/* Adjusted height for mobile */}
               <div className="h-[250px] md:h-[400px] my-10 rounded-lg overflow-hidden border">
                 <SingleMapView 
-                  // Fix: Swap [long, lat] to [lat, long] for Leaflet
+                  // Swap GeoJSON [lng, lat] to Leaflet [lat, lng]
                   coordinates={[
                     property.geoLocation.coordinates[1], 
                     property.geoLocation.coordinates[0]
@@ -245,9 +255,9 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
             <Card className="sticky top-24 shadow-md border-primary/10">
               <CardHeader>
                 <CardTitle className="text-2xl">
-                  {property.rent.currency} {property.rent.amount.toLocaleString()}{" "}
+                  {formatCurrency(property.rent.amount, property.rent.currency)}{" "}
                   <span className="text-base font-normal text-muted-foreground">
-                    / {property.rent.period.replace(/ly$/, "")}
+                    / {formatRentPeriod(property.rent.period)}
                   </span>
                 </CardTitle>
               </CardHeader>
@@ -280,14 +290,16 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
       </main>
 
       {/* Mobile Sticky CTA Footer */}
-      {/* Fix: Increased z-index to z-[1001] to sit above Leaflet map controls */}
+      {/* z-[1001] sits above Leaflet map controls */}
       <div className="lg:hidden fixed bottom-0 left-0 w-full bg-background/95 backdrop-blur-sm border-t p-4 z-[1001] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
         <div className="flex justify-between items-center gap-4">
           <div className="flex-1">
              <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Price</p>
              <p className="font-bold text-xl text-primary">
-              {property.rent.amount.toLocaleString()}
-              <span className="font-normal text-xs text-muted-foreground">/mo</span>
+              {formatCurrency(property.rent.amount, property.rent.currency)}
+              <span className="font-normal text-xs text-muted-foreground">
+                /{formatRentPeriod(property.rent.period)}
+              </span>
             </p>
           </div>
           <Link href={`/listing/match/${property.id}`}>

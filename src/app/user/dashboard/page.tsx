@@ -4,6 +4,7 @@ import { NextPage } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { useEffect, useState } from "react";
 
 import { useAuthGuard } from "@/components/AuthGuard";
@@ -20,7 +21,16 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SearchIcon } from "lucide-react";
 import Navigation from "@/components/ui/nav";
-import MapView from "@/components/MapView";
+import dynamic from "next/dynamic";
+
+const MapView = dynamic(() => import("@/components/MapView"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-full w-full flex items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+      Loading map...
+    </div>
+  ),
+});
 import type { Property } from "@/types/property";
 import type { GroupWithMembersAndProperty } from "@/types/group";
 import type { ChatWithUsers } from "@/types/chat";
@@ -55,8 +65,7 @@ const UserDashboardPage: NextPage = () => {
             if (typeof value === "object" && "toDate" in value) {
               try {
                 return (value as { toDate: () => Date }).toDate().getTime();
-              } catch (error) {
-                console.log(error)
+              } catch {
                 return 0;
               }
             }
@@ -112,6 +121,7 @@ const UserDashboardPage: NextPage = () => {
     id: listing.id,
     title: listing.title,
     price: listing.rent?.amount,
+    currency: listing.rent?.currency,
     imageUrl: getPropertyPrimaryImage(listing.photos),
     rentPeriod: listing.rent?.period ?? "month",
     city: listing.address?.city,
@@ -161,6 +171,8 @@ const UserDashboardPage: NextPage = () => {
                           id: p.id,
                           title: p.title || "Listing",
                           price: p.rent?.amount ?? 0,
+                          currency: p.rent?.currency,
+                          rentPeriod: p.rent?.period,
                           coordinates: [
                             p.geoLocation.coordinates[1],
                             p.geoLocation.coordinates[0],
@@ -187,10 +199,10 @@ const UserDashboardPage: NextPage = () => {
                               <div className="flex items-center gap-2 mt-0.5">
                                 <p className="text-xs text-muted-foreground font-medium">
                                   {listing.price
-                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(
-                                        /ly$/,
-                                        ""
-                                      )}`
+                                    ? `${formatCurrency(
+                                        listing.price,
+                                        listing.currency
+                                      )}/${formatRentPeriod(listing.rentPeriod)}`
                                     : "Price upon request"}
                                 </p>
                                 {listing.city && (

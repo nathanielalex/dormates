@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   getDoc,
   getDocs,
+  query,
   runTransaction,
   setDoc,
   Timestamp,
+  where,
   type DocumentReference,
   type DocumentSnapshot,
   type QuerySnapshot,
@@ -66,6 +70,14 @@ vi.mock("firebase/firestore", () => ({
     field,
     op,
     value,
+  })),
+  arrayUnion: vi.fn((...elements: unknown[]) => ({
+    __type: "arrayUnion",
+    elements,
+  })),
+  arrayRemove: vi.fn((...elements: unknown[]) => ({
+    __type: "arrayRemove",
+    elements,
   })),
   Timestamp: {
     now: vi.fn(() => mockTimestamp),
@@ -140,6 +152,7 @@ describe("firebase/services/group", () => {
         expect.objectContaining({
           propertyId: "prop-1",
           creatorId: "user-1",
+          memberIds: ["user-1"],
           createdAt: mockTimestamp,
         })
       );
@@ -163,7 +176,11 @@ describe("firebase/services/group", () => {
 
       expect(tx.update).toHaveBeenCalledWith(
         expect.objectContaining({ path: "groups/group-1" }),
-        { currentSize: 2, status: "forming" }
+        {
+          currentSize: 2,
+          status: "forming",
+          memberIds: arrayUnion("applicant-2"),
+        }
       );
       expect(tx.set).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -182,7 +199,11 @@ describe("firebase/services/group", () => {
 
       expect(tx.update).toHaveBeenCalledWith(
         expect.objectContaining({ path: "groups/group-1" }),
-        { currentSize: 3, status: "full" }
+        {
+          currentSize: 3,
+          status: "full",
+          memberIds: arrayUnion("applicant-3"),
+        }
       );
     });
 
@@ -215,7 +236,11 @@ describe("firebase/services/group", () => {
 
       expect(tx.update).toHaveBeenCalledWith(
         expect.objectContaining({ path: "groups/group-1" }),
-        { currentSize: 2, status: "forming" }
+        {
+          currentSize: 2,
+          status: "forming",
+          memberIds: arrayRemove("user-2"),
+        }
       );
       expect(tx.delete).toHaveBeenCalledWith(
         expect.objectContaining({ path: "groups/group-1/members/user-2" })
@@ -355,14 +380,24 @@ describe("firebase/services/group", () => {
       };
 
       vi.mocked(getDocs)
-        // Top-level groups scan
+        // Filtered query for groups containing user-1
         .mockResolvedValueOnce(
           makeQuerySnap([
-            { id: "g-member", data: { ...groupBase, propertyId: "prop-1" } },
-            { id: "g-nonmember", data: { ...groupBase, propertyId: "prop-1" } },
+            {
+              id: "g-member",
+              data: {
+                ...groupBase,
+                propertyId: "prop-1",
+                memberIds: ["user-1", "ghost-user"],
+              },
+            },
             {
               id: "g-missing-prop",
-              data: { ...groupBase, propertyId: "prop-missing" },
+              data: {
+                ...groupBase,
+                propertyId: "prop-missing",
+                memberIds: ["user-1"],
+              },
             },
           ])
         )
@@ -383,11 +418,6 @@ describe("firebase/services/group", () => {
           ])
         );
 
-      vi.mocked(getDoc)
-        .mockResolvedValueOnce(makeDocSnap(true, {}, "user-1")) // g-member
-        .mockResolvedValueOnce(makeDocSnap(false, undefined, "user-1")) // g-nonmember
-        .mockResolvedValueOnce(makeDocSnap(true, {}, "user-1")); // g-missing-prop
-
       const mockProperty = { id: "prop-1", title: "Cozy Apt" } as Property;
       vi.mocked(getProperty).mockImplementation(async (propId) =>
         propId === "prop-1" ? mockProperty : null
@@ -404,6 +434,7 @@ describe("firebase/services/group", () => {
 
       const result = await fetchGroupsByUserId("user-1");
 
+      expect(getDoc).not.toHaveBeenCalled();
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe("g-member");
       expect(result[0].property).toBe(mockProperty);
@@ -417,11 +448,93 @@ describe("firebase/services/group", () => {
       ]);
     });
 
-    it.todo(
-      "queries groups using where('memberIds', 'array-contains', userId) instead of scanning all groups"
-    );
-    it.todo(
-      "keeps memberIds array in sync across createGroup, acceptApplicantIntoGroup, and leaveGroup"
-    );
+    it("queries groups using where('memberIds', 'array-contains', userId) instead of scanning all groups", async () => {
+      vi.mocked(getDocs).mockResolvedValueOnce(makeQuerySnap([]));
+
+      const result = await fetchGroupsByUserId("user-1");
+
+      expect(result).toEqual([]);
+      expect(where).toHaveBeenCalledWith(
+        "memberIds",
+        "array-contains",
+        "user-1"
+      );
+      expect(query).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups" }),
+        expect.objectContaining({
+          __type: "where",
+          field: "memberIds",
+          op: "array-contains",
+          value: "user-1",
+        })
+      );
+      expect(getDocs).toHaveBeenCalledTimes(1);
+      expect(getDocs).toHaveBeenCalledWith(
+        expect.objectContaining({
+          __type: "query",
+          ref: expect.objectContaining({ path: "groups" }),
+          constraints: [
+            {
+              __type: "where",
+              field: "memberIds",
+              op: "array-contains",
+              value: "user-1",
+            },
+          ],
+        })
+      );
+      expect(getDoc).not.toHaveBeenCalled();
+    });
+
+    it("keeps memberIds array in sync across createGroup, acceptApplicantIntoGroup, and leaveGroup", async () => {
+      vi.mocked(addDoc).mockResolvedValueOnce({
+        id: "group-sync",
+      } as unknown as DocumentReference);
+      vi.mocked(setDoc).mockResolvedValueOnce();
+
+      await createGroup({
+        propertyId: "prop-1",
+        creatorId: "user-1",
+        groupName: "Sync Group",
+        maxSize: 3,
+        currentSize: 1,
+        description: "Testing memberIds sync",
+        status: "forming",
+        preferences: { gender: "Any", smoking: "No", pets: "No" },
+      });
+
+      expect(addDoc).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups" }),
+        expect.objectContaining({ memberIds: ["user-1"] })
+      );
+
+      const acceptTx = makeTransactionMock(async () =>
+        makeDocSnap(true, {
+          currentSize: 1,
+          maxSize: 3,
+          status: "forming",
+          memberIds: ["user-1"],
+        })
+      );
+      await acceptApplicantIntoGroup("group-sync", "user-2");
+      expect(acceptTx.update).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups/group-sync" }),
+        expect.objectContaining({ memberIds: arrayUnion("user-2") })
+      );
+
+      const leaveTx = makeTransactionMock(async () =>
+        makeDocSnap(true, {
+          currentSize: 2,
+          maxSize: 3,
+          status: "forming",
+          memberIds: ["user-1", "user-2"],
+        })
+      );
+      await leaveGroup("group-sync", "user-2");
+      expect(leaveTx.update).toHaveBeenCalledWith(
+        expect.objectContaining({ path: "groups/group-sync" }),
+        expect.objectContaining({ memberIds: arrayRemove("user-2") })
+      );
+    });
   });
 });

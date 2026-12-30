@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { User, Building, Phone } from "lucide-react"
-import type { PutBlobResult } from "@vercel/blob"
+import { uploadImage } from "@/lib/uploadImage"
 
 // --- FORM DATA STATE INTERFACE ---
 interface OwnerProfileFormData {
@@ -97,36 +97,7 @@ export default function CreateOwnerProfilePage() {
         return
       }
 
-      // 1. Upload the image to Vercel Blob
-      const response = await fetch(`/api/image/upload?filename=${formData.profilePicture.name}`, {
-        method: "POST",
-        body: formData.profilePicture,
-      })
-
-      const uploadResult = await response.json().catch(() => null)
-
-      if (!response.ok) {
-        const message =
-          uploadResult &&
-          typeof uploadResult === "object" &&
-          "error" in uploadResult &&
-          typeof (uploadResult as { error?: unknown }).error === "string"
-            ? (uploadResult as { error: string }).error
-            : "Failed to upload profile picture."
-
-        throw new Error(message)
-      }
-
-      if (
-        !uploadResult ||
-        typeof uploadResult !== "object" ||
-        !("url" in uploadResult) ||
-        typeof (uploadResult as { url?: unknown }).url !== "string"
-      ) {
-        throw new Error("Unexpected response from image upload.")
-      }
-
-      const newProfilePictureUrl = (uploadResult as PutBlobResult).url
+      const { url: newProfilePictureUrl } = await uploadImage(formData.profilePicture)
 
       // 2. Prepare data for Firebase update
       const updatedData: Partial<OwnerData> = {
@@ -145,7 +116,11 @@ export default function CreateOwnerProfilePage() {
       setTimeout(() => router.push("/owner/dashboard"), 2000) // Redirect to an owner-specific dashboard
     } catch (err) {
       console.error("Error creating owner profile:", err)
-      setError("Failed to create profile. Please try again.")
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to create profile. Please try again."
+      )
     } finally {
       setLoading(false)
     }
@@ -160,7 +135,7 @@ export default function CreateOwnerProfilePage() {
       <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
+            Dormates.
           </Link>
           <Button variant="ghost">Help</Button>
         </div>

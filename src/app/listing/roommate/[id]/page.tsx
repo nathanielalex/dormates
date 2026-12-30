@@ -26,7 +26,6 @@ import {
 import { toast } from "sonner";
 import { useAuthGuard } from "@/components/AuthGuard";
 import { createChatRoom } from "@/firebase/services/chat";
-// Import both 'accept' and 'fetchGroupMembers'
 import { acceptApplicantIntoGroup, fetchGroupMembers } from "@/firebase/services/group";
 import Image from "next/image";
 import { DEFAULT_HOUSE_FALLBACK_IMAGE, getFallbackImageSrc } from "@/lib/images";
@@ -341,7 +340,6 @@ export default function ButtonMatchPage({
               <Button
                 size="lg"
                 className="w-full"
-                // onClick={() => setIsMatch(false)} // TODO: Navigate to chat
               >
                 <MessageSquare className="mr-2 h-5 w-5" /> Send a Message
               </Button>

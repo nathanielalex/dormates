@@ -1,4 +1,3 @@
-// types/notification.ts
 import { Timestamp } from "firebase/firestore";
 
 // Represents the data structure within a Firestore 'notifications' document

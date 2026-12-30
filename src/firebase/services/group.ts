@@ -1,5 +1,3 @@
-// services/groupService.ts
-
 import {
   Group,
   GroupData,
@@ -9,7 +7,7 @@ import {
   GroupWithMembers,
   GroupWithMembersAndProperty,
 } from "@/types/group";
-import { db } from "../firebaseConfig"; // Adjust path to your firebase config
+import { db } from "../firebaseConfig";
 import {
   collection,
   doc,
@@ -21,6 +19,8 @@ import {
   Timestamp,
   query,
   where,
+  arrayUnion,
+  arrayRemove,
 } from "firebase/firestore";
 import { getUserById } from "./users";
 import { getProperty } from "./property";
@@ -29,14 +29,15 @@ const groupsCollection = collection(db, "groups");
 
 /**
  * Creates a new roommate group and adds the creator as the first member.
- * @param groupData The initial data for the group. `currentSize` and `createdAt` will be set automatically.
+ * @param groupData The initial data for the group. `memberIds` and `createdAt` will be set automatically.
  * @returns A promise that resolves to the ID of the new group.
  */
 export async function createGroup(
-  groupData: Omit<GroupData, "createdAt">
+  groupData: Omit<GroupData, "createdAt" | "memberIds">
 ): Promise<string> {
   const newGroupData: GroupData = {
     ...groupData,
+    memberIds: [groupData.creatorId],
     createdAt: Timestamp.now(),
   };
 
@@ -53,7 +54,7 @@ export async function createGroup(
   );
   await setDoc(memberDocRef, {
     joinedAt: Timestamp.now(),
-    applyConsent: false, //UPDATE
+    applyConsent: false,
   });
 
   return groupDocRef.id;
@@ -75,44 +76,6 @@ export async function fetchGroupById(groupId: string): Promise<Group | null> {
     return null;
   }
 }
-
-/**
- * Adds a user to a group using a transaction to ensure data consistency.
- * @param groupId The ID of the group to join.
- * @param userId The ID of the user joining.
- * @returns A promise that resolves on success or rejects if the group is full.
- */
-// export async function joinGroup(
-//   groupId: string,
-//   userId: string
-// ): Promise<void> {
-//   const groupDocRef = doc(db, "groups", groupId);
-//   const memberDocRef = doc(db, "groups", groupId, "members", userId);
-
-//   await runTransaction(db, async (transaction) => {
-//     const groupDoc = await transaction.get(groupDocRef);
-//     if (!groupDoc.exists()) {
-//       throw new Error("Group does not exist!");
-//     }
-
-//     const groupData = groupDoc.data() as GroupData;
-//     if (groupData.currentSize >= groupData.maxSize) {
-//       throw new Error("Group is already full!");
-//     }
-
-//     // Increment the member count and potentially update the status
-//     const newSize = groupData.currentSize + 1;
-//     const newStatus = newSize === groupData.maxSize ? "full" : "forming";
-
-//     transaction.update(groupDocRef, {
-//       currentSize: newSize,
-//       status: newStatus,
-//     });
-
-//     // Add the user to the members subcollection
-//     transaction.set(memberDocRef, { joinedAt: Timestamp.now() });
-//   });
-// }
 
 /**
  * Removes a user from a group using a transaction.
@@ -138,6 +101,7 @@ export async function leaveGroup(
     transaction.update(groupDocRef, {
       currentSize: Math.max(0, groupData.currentSize - 1),
       status: "forming", // A group is no longer full if someone leaves
+      memberIds: arrayRemove(userId),
     });
 
     // Remove the user from the members subcollection
@@ -202,11 +166,6 @@ export async function fetchGroupMembers(
     return [];
   }
 
-  // return snapshot.docs.map((doc) => ({
-  //   userId: doc.id,
-  //   ...(doc.data() as { joinedAt: Timestamp }),
-  // }));
-  //update
   return snapshot.docs.map((docSnapshot) => {
     const data = docSnapshot.data() as {
       joinedAt: Timestamp;
@@ -216,7 +175,7 @@ export async function fetchGroupMembers(
     return {
       userId: docSnapshot.id,
       joinedAt: data.joinedAt,
-      applyConsent: data.applyConsent ?? false, // NEW: safe fallback
+      applyConsent: data.applyConsent ?? false,
     };
   });
 }
@@ -242,16 +201,15 @@ export async function fetchGroupAndMembersById(
   // Fetch user data for each member in parallel
   const membersWithUserPromises: Promise<GroupMemberWithUser | null>[] =
     membersSnapshot.docs.map(async (memberDoc) => {
-      //update
       const data = memberDoc.data() as {
         joinedAt: Timestamp;
-        applyConsent?: boolean; // may be missing in old docs
+        applyConsent?: boolean;
       };
 
       const memberData: GroupMember = {
         userId: memberDoc.id,
         joinedAt: data.joinedAt,
-        applyConsent: data.applyConsent ?? false, // DEFAULT VALUE
+        applyConsent: data.applyConsent ?? false,
       };
 
       const user = await getUserById(memberData.userId);
@@ -298,22 +256,16 @@ export async function fetchGroupAndMembersByPropertyId(
       // Step 3: For each member, fetch user data
       const membersWithUserPromises = membersSnapshot.docs.map(
         async (memberDoc) => {
-          //update
           const data = memberDoc.data() as {
             joinedAt: Timestamp;
-            applyConsent?: boolean; // may be missing in old docs
+            applyConsent?: boolean;
           };
 
           const memberData: GroupMember = {
             userId: memberDoc.id,
             joinedAt: data.joinedAt,
-            applyConsent: data.applyConsent ?? false, // DEFAULT VALUE
+            applyConsent: data.applyConsent ?? false,
           };
-
-          // const memberData: GroupMember = {
-          //   userId: memberDoc.id,
-          //   ...(memberDoc.data() as { joinedAt: Timestamp }),
-          // };
 
           const user = await getUserById(memberData.userId);
           if (!user) return null;
@@ -347,7 +299,6 @@ export async function fetchGroupAndMembersByPropertyId(
 export async function fetchGroupAndMembersByCreatorId(
   creatorId: string
 ): Promise<GroupWithMembersAndProperty[]> {
-  // Step 1: Query all groups with the matching propertyId
   const groupsRef = collection(db, "groups");
   const q = query(groupsRef, where("creatorId", "==", creatorId));
   const groupsSnapshot = await getDocs(q);
@@ -370,16 +321,15 @@ export async function fetchGroupAndMembersByCreatorId(
       // Step 3: For each member, fetch user data
       const membersWithUserPromises = membersSnapshot.docs.map(
         async (memberDoc) => {
-          //update new field
           const data = memberDoc.data() as {
             joinedAt: Timestamp;
-            applyConsent?: boolean; // may be missing in old docs
+            applyConsent?: boolean;
           };
 
           const memberData: GroupMember = {
             userId: memberDoc.id,
             joinedAt: data.joinedAt,
-            applyConsent: data.applyConsent ?? false, // DEFAULT VALUE
+            applyConsent: data.applyConsent ?? false,
           };
 
           const user = await getUserById(memberData.userId);
@@ -419,25 +369,18 @@ export async function fetchGroupAndMembersByCreatorId(
 export async function fetchGroupsByUserId(
   userId: string
 ): Promise<GroupWithMembersAndProperty[]> {
-  // Step 1: Get all groups
+  // Step 1: Query only groups that contain this userId in memberIds
   const groupsRef = collection(db, "groups");
-  const groupsSnapshot = await getDocs(groupsRef);
+  const q = query(groupsRef, where("memberIds", "array-contains", userId));
+  const groupsSnapshot = await getDocs(q);
 
-  // Step 2: Filter groups where the user is a member
+  // Step 2: Hydrate members and property info for each matching group
   const groupsWithMembersPromises = groupsSnapshot.docs.map(
     async (groupDoc) => {
       const groupData: Group = {
         id: groupDoc.id,
         ...(groupDoc.data() as GroupData),
       };
-
-      // Check if user is a member of this group
-      const memberDocRef = doc(db, "groups", groupDoc.id, "members", userId);
-      const memberDoc = await getDoc(memberDocRef);
-
-      if (!memberDoc.exists()) {
-        return null; // User is not a member of this group
-      }
 
       // Reference to members subcollection
       const membersRef = collection(db, "groups", groupDoc.id, "members");
@@ -449,16 +392,15 @@ export async function fetchGroupsByUserId(
       // Step 3: For each member, fetch user data
       const membersWithUserPromises = membersSnapshot.docs.map(
         async (memberDoc) => {
-          //update new field
           const data = memberDoc.data() as {
             joinedAt: Timestamp;
-            applyConsent?: boolean; // may be missing in old docs
+            applyConsent?: boolean;
           };
 
           const memberData: GroupMember = {
             userId: memberDoc.id,
             joinedAt: data.joinedAt,
-            applyConsent: data.applyConsent ?? false, // DEFAULT VALUE
+            applyConsent: data.applyConsent ?? false,
           };
 
           const user = await getUserById(memberData.userId);
@@ -525,16 +467,14 @@ export async function acceptApplicantIntoGroup(
     transaction.update(groupDocRef, {
       currentSize: newSize,
       status: newStatus,
+      memberIds: arrayUnion(applicantId),
     });
 
     // 2. Add the new member document to the 'members' subcollection.
     // Firestore automatically creates the subcollection if it's the first member.
-    
-    //update
-    // transaction.set(memberDocRef, { joinedAt: Timestamp.now() });
     transaction.set(memberDocRef, {
       joinedAt: Timestamp.now(),
-      applyConsent: false, //update
+      applyConsent: false,
     });
   });
 }

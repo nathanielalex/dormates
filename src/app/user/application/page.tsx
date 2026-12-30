@@ -33,6 +33,7 @@ import { Loading } from "@/components/Loading";
 import ErrorPageComponent from "@/components/Error";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import {
   type ApplicationSortOption,
   filterAndSortProperties,
@@ -107,10 +108,9 @@ const SavedListingsPage: NextPage = () => {
             </div>
             <div className="">
               <p className="text-2xl font-bold text-primary">
-                {listing.rent.currency}
-                {listing.rent.amount}
+                {formatCurrency(listing.rent.amount, listing.rent.currency)}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  / {listing.rent.period}
+                  / {formatRentPeriod(listing.rent.period)}
                 </span>
               </p>
             </div>
@@ -155,10 +155,9 @@ const SavedListingsPage: NextPage = () => {
             </div>
             <div className="mb-3">
               <p className="text-2xl font-bold text-primary">
-                {listing.rent.currency}
-                {listing.rent.amount}
+                {formatCurrency(listing.rent.amount, listing.rent.currency)}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
-                  / {listing.rent.period}
+                  / {formatRentPeriod(listing.rent.period)}
                 </span>
               </p>
             </div>

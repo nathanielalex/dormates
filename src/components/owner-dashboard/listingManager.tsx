@@ -10,6 +10,7 @@ import {
 } from "@/firebase/services/property";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/utils";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { toast } from "sonner";
 import ErrorPageComponent from "../Error";
 
@@ -213,11 +214,8 @@ export function ListingsManager() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Rent:</span>
                     <span className="font-semibold">
-                      {new Intl.NumberFormat("en-US", {
-                        style: "currency",
-                        currency: listing.rent.currency,
-                      }).format(listing.rent.amount)}
-                      /{listing.rent.period}
+                      {formatCurrency(listing.rent.amount, listing.rent.currency)}/
+                      {formatRentPeriod(listing.rent.period)}
                     </span>
                   </div>
                   <div className="flex justify-between">

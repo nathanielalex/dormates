@@ -1,7 +1,5 @@
-// services/chatService.ts
-
 import { Chat, ChatData, ChatWithUsers, Message, MessageData } from "@/types/chat";
-import { db } from "../firebaseConfig"; // Adjust path to your firebase config
+import { db } from "../firebaseConfig";
 import {
   collection,
   doc,

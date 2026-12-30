@@ -1,11 +1,5 @@
-// app/not-found.tsx
-
-// import Link from "next/link";
-// The hero component is in the same file, so no need to import it separately.
-// Let's assume the hero component is in "@/components/not-found/hero" as per your image
 import NotFoundHero from "@/components/not-found/hero"; 
 
-// 1. Import the image file directly
 import notFoundImage from "@/assets/not-found.jpg";
 
 export default function NotFound() {
@@ -24,7 +18,6 @@ export default function NotFound() {
       </header>
 
       <section className="relative flex items-end justify-end">
-        {/* 2. Pass the .src property of the imported image */}
         <NotFoundHero src={notFoundImage.src} />
       </section>
 

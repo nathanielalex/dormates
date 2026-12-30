@@ -30,10 +30,9 @@ export const signUpWithEmail = async (
       throw new Error("User email is null");
     }
 
-    // 👇 Example: Create a default StudentUser object (you can customize or collect more info from form)
     const studentUser: Omit<StudentData, "createdAt"> = {
       email: user.email,
-      name: "", // You should collect this from the sign-up form
+      name: "",
       profilePictureUrl: user.photoURL ?? "",
       role: "student",
       university: "",
@@ -139,7 +138,6 @@ export async function signInWithEmail(
   }
 }
 
-// Sign In with Google
 export async function signInWithGoogle(): Promise<{
   result: UserCredential | null;
   error: Error | null;
@@ -148,7 +146,6 @@ export async function signInWithGoogle(): Promise<{
     const provider = new GoogleAuthProvider();
     const result = await signInWithPopup(auth, provider);
 
-    // Check if user document exists, if not create one
     const user = result.user;
     if (user.email) {
       const studentUser: Omit<StudentData, "createdAt"> = {
@@ -171,7 +168,6 @@ export async function signInWithGoogle(): Promise<{
         },
       };
 
-      // Create user document only if it does not already exist
       await createUserIfNotExists(user.uid, studentUser);
     }
 
@@ -181,7 +177,6 @@ export async function signInWithGoogle(): Promise<{
   }
 }
 
-// Sign In with Phone Number
 export async function signInWithPhone(
   phoneNumber: string,
   recaptchaVerifier: RecaptchaVerifier
@@ -198,7 +193,6 @@ export async function signInWithPhone(
   }
 }
 
-// Verify Phone Code
 export async function verifyPhoneCode(
   confirmationResult: ConfirmationResult,
   code: string
@@ -207,7 +201,6 @@ export async function verifyPhoneCode(
     const result = await confirmationResult.confirm(code);
     const user = result.user;
 
-    // Create user document if it doesn't exist
     if (user.phoneNumber) {
       const studentUser: Omit<StudentData, "createdAt"> = {
         email: user.email ?? "",
@@ -238,7 +231,6 @@ export async function verifyPhoneCode(
   }
 }
 
-// Sign Out function
 export const signOutUser = async () => {
   try {
     await signOut(auth);

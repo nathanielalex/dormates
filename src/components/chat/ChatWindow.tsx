@@ -1,9 +1,7 @@
 "use client"
-// components/ChatWindow.tsx
 import { ArrowLeft, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatWithUsers, Message } from "@/types/chat";
 import { useAuth } from "@/context/AuthContext";
@@ -18,7 +16,6 @@ interface ChatWindowProps {
   activeChatId: string | null;
   isMobileView: boolean;
   setView: (view: "list" | "chat") => void;
-  // scrollAreaRef: React.RefObject<HTMLDivElement | null>;
   isFirstChat: boolean;
   setIsFirstChat: Dispatch<SetStateAction<boolean>>;
 }
@@ -30,7 +27,7 @@ export default function ChatWindow({
   isFirstChat,
   setIsFirstChat
 }: ChatWindowProps) {
-  const { user } = useAuth(); // Get current user
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [chat, setChat] = useState<ChatWithUsers | null>(null);
   const [newMessage, setNewMessage] = useState("");
@@ -44,7 +41,7 @@ export default function ChatWindow({
       setIsLoading(false);
       return;
     }
-    setIsLoading(true); // Set loading to true at the start
+    setIsLoading(true);
     let unsubscribe: Unsubscribe | null = null;
 
     const setupChat = async () => {
@@ -84,7 +81,7 @@ export default function ChatWindow({
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTo({
         top: scrollAreaRef.current.scrollHeight,
-        behavior: "smooth", // Optional: for a nicer scroll
+        behavior: "smooth",
       });
     }
   }, [messages]);
@@ -93,7 +90,6 @@ export default function ChatWindow({
     e.preventDefault();
 
     if(!activeChatId || !chat) {
-      console.log("empty chat id and chat")
       return;
     }
 
@@ -107,10 +103,10 @@ export default function ChatWindow({
         await sendMessage(activeChatId, user.uid, newMessage);
       }
       setIsFirstChat(false);
-      setNewMessage(""); // Clear input field
+      setNewMessage("");
     } catch (err) {
       console.error("Failed to send message:", err);
-      alert("Error sending message.");
+      toast.error("Error sending message.");
     }
   };
 
