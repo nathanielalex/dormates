@@ -23,6 +23,7 @@ import { useAuthGuard } from "@/components/AuthGuard"
 import { Loading } from "@/components/Loading"
 import { toast } from "sonner"
 import { getAvatarImageSrc } from "@/lib/images"
+import { formatCurrency } from "@/lib/currency"
 
 // --- FORM DATA STATE INTERFACE ---
 interface ProfileFormData {
@@ -54,7 +55,7 @@ export default function CreateProfilePage() {
     bio: "",
     profilePicture: null,
     profilePictureUrl: "",
-    maxBudget: [800],
+    maxBudget: [3000000],
     leaseDuration: "",
     roomType: "",
     smoking: "No",
@@ -300,13 +301,14 @@ export default function CreateProfilePage() {
           <CardContent className="space-y-6">
             <div className="space-y-3">
               <Label>
-                Max Monthly Budget: <span className="text-primary font-bold">${formData.maxBudget[0]}</span>
+                Max Monthly Budget: <span className="text-primary font-bold">{formatCurrency(formData.maxBudget[0])}</span>
               </Label>
               <Slider
                 value={formData.maxBudget}
                 onValueChange={(value) => setFormData({ ...formData, maxBudget: value })}
-                max={3000}
-                step={50}
+                min={500000}
+                max={15000000}
+                step={250000}
               />
               {fieldErrors.maxBudget && <p className="text-red-500">{fieldErrors.maxBudget}</p>}
             </div>
@@ -432,7 +434,7 @@ export default function CreateProfilePage() {
       <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
+            Dormates.
           </Link>
           <Button variant="ghost">Help</Button>
         </div>

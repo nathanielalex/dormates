@@ -29,6 +29,7 @@ import { rankGroupsByCompatibility } from "@/lib/compatibility"
 import type { StudentData } from "@/types/user"
 import Image from "next/image"
 import { getAvatarImageSrc, getPropertyPrimaryImage } from "@/lib/images"
+import { formatCurrency, formatRentPeriod } from "@/lib/currency"
 import ErrorPageComponent from "@/components/Error"
 import Link from "next/link"
 
@@ -210,10 +211,12 @@ export default function ListingMatchPage({
 
                       <div className="flex items-baseline justify-between">
                         <p className="text-xl font-semibold text-primary">
-                          {currentListing.property.rent.currency} {' '}
-                          {currentListing.property.rent.amount.toLocaleString()}
+                          {formatCurrency(
+                            currentListing.property.rent.amount,
+                            currentListing.property.rent.currency
+                          )}
                           <span className="text-sm font-normal text-muted-foreground ml-1">
-                            / {currentListing.property.rent.period.replace(/ly$/, "")}
+                            / {formatRentPeriod(currentListing.property.rent.period)}
                           </span>
                         </p>
                         {currentListing.similarityScore !== undefined && (

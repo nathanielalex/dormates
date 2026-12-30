@@ -31,6 +31,7 @@ const SingleMapView = dynamic(() => import("@/components/SingleMapView"), {
 });
 import Image from "next/image";
 import { getPropertyPrimaryImage, getPropertySecondaryImages } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { useAuth } from "@/context/AuthContext";
 import { Loading } from "@/components/Loading";
 
@@ -189,7 +190,7 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
                     <Bath className="w-5 h-5" /> {property.totalBathrooms} baths
                   </span>
                   <span className="flex items-center gap-2">
-                    <Ruler className="w-5 h-5" /> {property.size} sqft
+                    <Ruler className="w-5 h-5" /> {property.size} sqm
                   </span>
                 </div>
               </div>
@@ -254,9 +255,9 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
             <Card className="sticky top-24 shadow-md border-primary/10">
               <CardHeader>
                 <CardTitle className="text-2xl">
-                  {property.rent.currency} {property.rent.amount.toLocaleString()}{" "}
+                  {formatCurrency(property.rent.amount, property.rent.currency)}{" "}
                   <span className="text-base font-normal text-muted-foreground">
-                    / {property.rent.period.replace(/ly$/, "")}
+                    / {formatRentPeriod(property.rent.period)}
                   </span>
                 </CardTitle>
               </CardHeader>
@@ -295,8 +296,10 @@ export default function HousingDetailPage({ params }: { params: Promise<{ id: st
           <div className="flex-1">
              <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">Price</p>
              <p className="font-bold text-xl text-primary">
-              {property.rent.amount.toLocaleString()}
-              <span className="font-normal text-xs text-muted-foreground">/mo</span>
+              {formatCurrency(property.rent.amount, property.rent.currency)}
+              <span className="font-normal text-xs text-muted-foreground">
+                /{formatRentPeriod(property.rent.period)}
+              </span>
             </p>
           </div>
           <Link href={`/listing/match/${property.id}`}>

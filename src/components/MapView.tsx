@@ -3,11 +3,14 @@
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 
 export type DormListing = {
   id: string;
   title: string;
   price: number;
+  currency?: string;
+  rentPeriod?: string;
   coordinates: [number, number];
 };
 
@@ -63,7 +66,9 @@ const MapView = ({ listings, hoveredListingId }: MapViewProps) => {
         >
           <Popup>
             <b>{listing.title}</b>
-            <br />${listing.price}/month
+            <br />
+            {formatCurrency(listing.price, listing.currency)}/
+            {formatRentPeriod(listing.rentPeriod)}
           </Popup>
         </Marker>
       ))}

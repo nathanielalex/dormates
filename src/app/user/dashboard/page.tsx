@@ -4,6 +4,7 @@ import { NextPage } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { useEffect, useState } from "react";
 
 import { useAuthGuard } from "@/components/AuthGuard";
@@ -121,6 +122,7 @@ const UserDashboardPage: NextPage = () => {
     id: listing.id,
     title: listing.title,
     price: listing.rent?.amount,
+    currency: listing.rent?.currency,
     imageUrl: getPropertyPrimaryImage(listing.photos),
     rentPeriod: listing.rent?.period ?? "month",
     city: listing.address?.city,
@@ -170,6 +172,8 @@ const UserDashboardPage: NextPage = () => {
                           id: p.id,
                           title: p.title || "Listing",
                           price: p.rent?.amount ?? 0,
+                          currency: p.rent?.currency,
+                          rentPeriod: p.rent?.period,
                           coordinates: [
                             p.geoLocation.coordinates[1],
                             p.geoLocation.coordinates[0],
@@ -196,10 +200,10 @@ const UserDashboardPage: NextPage = () => {
                               <div className="flex items-center gap-2 mt-0.5">
                                 <p className="text-xs text-muted-foreground font-medium">
                                   {listing.price
-                                    ? `IDR ${listing.price.toLocaleString()}/${listing.rentPeriod.replace(
-                                        /ly$/,
-                                        ""
-                                      )}`
+                                    ? `${formatCurrency(
+                                        listing.price,
+                                        listing.currency
+                                      )}/${formatRentPeriod(listing.rentPeriod)}`
                                     : "Price upon request"}
                                 </p>
                                 {listing.city && (

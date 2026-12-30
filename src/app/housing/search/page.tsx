@@ -40,6 +40,7 @@ import { getAllProperties } from "@/firebase/services/property";
 import type { Property } from "@/types/property";
 import Image from "next/image";
 import { getPropertyPrimaryImage } from "@/lib/images";
+import { formatCurrency, formatRentPeriod } from "@/lib/currency";
 import { Loading } from "@/components/Loading";
 
 function SearchAndFilterContent() {
@@ -297,9 +298,12 @@ function SearchAndFilterContent() {
                           </p>
                           <div className="flex items-center justify-between mt-auto">
                             <p className="text-sm font-bold text-primary">
-                              IDR {property.rent?.amount.toLocaleString()}
+                              {formatCurrency(
+                                property.rent?.amount ?? 0,
+                                property.rent?.currency
+                              )}
                               <span className="text-[10px] font-normal text-muted-foreground ml-1">
-                                /{property.rent?.period?.replace("ly", "")}
+                                /{formatRentPeriod(property.rent?.period)}
                               </span>
                             </p>
                             <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -329,6 +333,8 @@ function SearchAndFilterContent() {
                   id: p.id,
                   title: p.title || "Listing",
                   price: p.rent?.amount ?? 0,
+                  currency: p.rent?.currency,
+                  rentPeriod: p.rent?.period,
                   coordinates: [
                     p.geoLocation.coordinates[1],
                     p.geoLocation.coordinates[0],

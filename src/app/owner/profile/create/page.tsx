@@ -135,7 +135,7 @@ export default function CreateOwnerProfilePage() {
       <header className="bg-background/80 backdrop-blur-sm border-b sticky top-0 z-50">
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="text-2xl font-bold text-primary">
-            Dormate
+            Dormates.
           </Link>
           <Button variant="ghost">Help</Button>
         </div>

@@ -39,7 +39,7 @@ describe("buildInitialFormData", () => {
     expect(result.propertyType).toBe("Apartment");
     expect(result.rent).toEqual({
       amount: 0,
-      currency: "USD",
+      currency: "IDR",
       period: "monthly",
     });
     expect(result.photos).toEqual([]);

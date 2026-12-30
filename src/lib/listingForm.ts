@@ -1,4 +1,5 @@
 import { PropertyData } from "@/types/property";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 
 export type ListingFormData = Omit<
   PropertyData,
@@ -49,7 +50,7 @@ export const buildInitialFormData = (
   },
   rent: {
     amount: initialData?.rent?.amount || 0,
-    currency: initialData?.rent?.currency || "USD",
+    currency: initialData?.rent?.currency || DEFAULT_CURRENCY,
     period: initialData?.rent?.period || "monthly",
   },
   propertyType: initialData?.propertyType || "Apartment",

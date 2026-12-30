@@ -3,7 +3,6 @@
 import { ArrowLeft, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatWithUsers, Message } from "@/types/chat";
 import { useAuth } from "@/context/AuthContext";

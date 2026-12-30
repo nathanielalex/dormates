@@ -349,7 +349,7 @@ const ProfilePage: NextPage = () => {
                             value={maxBudget}
                             onChange={(e) => setMaxBudget(Number(e.target.value))}
                             placeholder="0"
-                            className="pl-10 bg-background"
+                            className="pl-12 bg-background"
                           />
                         </div>
                       </div>
